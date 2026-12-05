@@ -1,18 +1,21 @@
 package reservation.Receipt;
 
+import reservation.payment_details.ReservationDetails;
+
 import javax.swing.*;
-import javax.swing.table.DefaultTableCellRenderer;
-import javax.swing.table.DefaultTableModel;
-import javax.swing.table.JTableHeader;
-import java.awt.Color;
-import java.awt.Component;
-import java.awt.Dimension;
-import java.awt.Font;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.time.temporal.ChronoUnit;
+import javax.swing.plaf.*;
+import javax.swing.table.*;
+import javax.imageio.*;
+import java.awt.*;
+import java.awt.image.*;
+import java.io.*;
+import java.net.*;
+import java.time.*;
+import java.time.format.*;
+import java.time.temporal.*;
 
 public class Receipt_UI extends JFrame {
+    // ===== RECEIPT FORMATTING AND THEME =====
     private static final String UNAVAILABLE = "unavailable";
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("MMMM d, yyyy");
     private static final Color BACKGROUND = new Color(11, 18, 32);
@@ -24,6 +27,7 @@ public class Receipt_UI extends JFrame {
     private static final Color TEXT_PRIMARY = new Color(230, 237, 243);
     private static final Color TEXT_SECONDARY = new Color(139, 148, 158);
 
+    // ===== FORM BINDINGS =====
     private JPanel pnlMain;
     private JLabel HRlabel;
     private JPanel Wholepnl;
@@ -46,11 +50,14 @@ public class Receipt_UI extends JFrame {
     private JLabel rdplder;
     private JLabel chkinplder;
     private JLabel cOplder;
+    private JLabel addressjbl;
+    private JLabel addressplder;
 
     private JScrollPane pricingPane;
     private JTable PricingTable;
     private DefaultTableModel pricingTableModel;
 
+    // ===== RECEIPT WINDOW SETUP =====
     public Receipt_UI() {
         setTitle("Hotel Receipt");
         if (pnlMain != null) {
@@ -58,11 +65,12 @@ public class Receipt_UI extends JFrame {
         }
         initPricingTable();
         applyReceiptTheme();
-        setSize(600, 520);
+        setSize(600, 560);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
     }
 
+    // ===== GUEST AND RESERVATION DETAILS =====
     public JPanel getRootPanel() {
         return pnlMain;
     }
@@ -74,6 +82,26 @@ public class Receipt_UI extends JFrame {
             LocalDate receiptDate,
             LocalDate checkInDate,
             LocalDate checkOutDate
+    ) {
+        setReceiptDetails(
+                fullName,
+                contactNumber,
+                email,
+                receiptDate,
+                checkInDate,
+                checkOutDate,
+                ""
+        );
+    }
+
+    public void setReceiptDetails(
+            String fullName,
+            String contactNumber,
+            String email,
+            LocalDate receiptDate,
+            LocalDate checkInDate,
+            LocalDate checkOutDate,
+            String address
     ) {
         if (nmplder != null) {
             nmplder.setText(safeText(fullName));
@@ -93,8 +121,53 @@ public class Receipt_UI extends JFrame {
         if (cOplder != null) {
             cOplder.setText(formatDate(checkOutDate));
         }
+        if (addressplder != null) {
+            addressplder.setText(safeText(address));
+        }
     }
 
+    public void setReservationDetails(
+            ReservationDetails reservationDetails,
+            LocalDate receiptDate,
+            double totalPrice
+    ) {
+        setReservationDetails(reservationDetails, null, receiptDate, totalPrice);
+    }
+
+    public void setReservationDetails(
+            ReservationDetails reservationDetails,
+            String guestNameFallback,
+            LocalDate receiptDate,
+            double totalPrice
+    ) {
+        if (reservationDetails == null) {
+            setReceiptDetails(guestNameFallback, "", "", receiptDate, null, null, "");
+            setPricingSummary(null, totalPrice, null, null);
+            return;
+        }
+
+        String guestName = reservationDetails.getGuestName();
+        if (guestName.isBlank()) {
+            guestName = guestNameFallback;
+        }
+        setReceiptDetails(
+                guestName,
+                reservationDetails.getGuestPhone(),
+                reservationDetails.getGuestEmail(),
+                receiptDate,
+                reservationDetails.getCheckInDate(),
+                reservationDetails.getCheckOutDate(),
+                reservationDetails.getGuestAddress()
+        );
+        setPricingSummary(
+                reservationDetails.getSelectedRoomType(),
+                totalPrice,
+                reservationDetails.getCheckInDate(),
+                reservationDetails.getCheckOutDate()
+        );
+    }
+
+    // ===== PRICING SUMMARY AND ROOM NAME =====
     public void setPricingSummary(double totalPrice, LocalDate checkInDate, LocalDate checkOutDate) {
         setPricingSummary(null, totalPrice, checkInDate, checkOutDate);
     }
@@ -147,12 +220,13 @@ public class Receipt_UI extends JFrame {
         return roomNames[bestIndex];
     }
 
+    // ===== PRICING TABLE DATA =====
     private void initPricingTable() {
         if (PricingTable == null) {
             return;
         }
 
-        String[] columns = {"Room Type", "Price", "Nights Stayed", "Total Price"};
+        String[] columns = {"Room Type", "Price", "Nights Stayed", "Total"};
         pricingTableModel = new DefaultTableModel(columns, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -187,24 +261,30 @@ public class Receipt_UI extends JFrame {
         return pricingTableModel;
     }
 
+    // ===== RECEIPT HEADER AND BACKGROUND =====
     private void applyReceiptTheme() {
         pnlMain.setBackground(BACKGROUND);
         Wholepnl.setBackground(PANEL_BACKGROUND);
-        Hrpnl.setBackground(PANEL_BACKGROUND);
+        applyHeaderBackground(Wholepnl, Hrpnl, JColorBg1);
         JColorBg1.setBackground(ACCENT_BLUE);
         Hrpnl.setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
         Wholepnl.setBorder(BorderFactory.createEmptyBorder(16, 24, 16, 24));
-        billToLabel.setForeground(TEXT_SECONDARY);
-        billToLabel.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        billToLabel.setForeground(ACCENT_BLUE);
+        billToLabel.setFont(new Font("Segoe UI", Font.BOLD, 18));
+        billToLabel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 2, 0, new Color(36, 83, 139)),
+                BorderFactory.createEmptyBorder(0, 0, 4, 0)
+        ));
 
-        JLabel[] captions = {Namejbl, contactjbl, cInjlb, rdjbl, emjbl, cOjbl};
+        JLabel[] captions = {Namejbl, contactjbl, cInjlb, rdjbl, emjbl, cOjbl, addressjbl};
         for (JLabel caption : captions) {
             caption.setForeground(ACCENT_BLUE);
             caption.setFont(new Font("Segoe UI", Font.BOLD, 12));
         }
 
         JLabel[] values = {
-                nmplder, contactplder, Emlplder, rdplder, chkinplder, cOplder
+                nmplder, contactplder, Emlplder, rdplder, chkinplder, cOplder,
+                addressplder
         };
         for (JLabel value : values) {
             value.setForeground(TEXT_PRIMARY);
@@ -217,6 +297,67 @@ public class Receipt_UI extends JFrame {
         stylePricingTable();
     }
 
+    private static void applyHeaderBackground(JPanel backgroundPanel, JPanel headerPanel, JPanel dividerPanel) {
+        URL imageUrl = Receipt_UI.class.getResource("receipt-header.png");
+        if (imageUrl == null) {
+            throw new IllegalStateException("Could not find Receipt header background image.");
+        }
+
+        BufferedImage headerImage;
+        try {
+            headerImage = ImageIO.read(imageUrl);
+        } catch (IOException ex) {
+            throw new IllegalStateException("Could not load Receipt header background image.", ex);
+        }
+        if (headerImage == null) {
+            throw new IllegalStateException("Receipt header background is not a supported image.");
+        }
+
+        headerPanel.setOpaque(false);
+        backgroundPanel.setUI(new PanelUI() {
+            @Override
+            public void paint(Graphics graphics, JComponent component) {
+                int width = component.getWidth();
+                int componentHeight = component.getHeight();
+                int bandHeight = Math.min(
+                        componentHeight,
+                        Math.max(
+                                headerPanel.getY() + headerPanel.getHeight(),
+                                dividerPanel.getY()
+                        )
+                );
+                if (width <= 0 || bandHeight <= 0) {
+                    return;
+                }
+
+                double scale = Math.max(
+                        width / (double) headerImage.getWidth(),
+                        bandHeight / (double) headerImage.getHeight()
+                );
+                int imageWidth = (int) Math.ceil(headerImage.getWidth() * scale);
+                int imageHeight = (int) Math.ceil(headerImage.getHeight() * scale);
+
+                Graphics2D g2 = (Graphics2D) graphics.create();
+                g2.setClip(0, 0, width, bandHeight);
+                g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                g2.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+                g2.drawImage(
+                        headerImage,
+                        (width - imageWidth) / 2,
+                        (bandHeight - imageHeight) / 2,
+                        imageWidth,
+                        imageHeight,
+                        null
+                );
+                g2.setComposite(AlphaComposite.SrcOver.derive(0.35f));
+                g2.setColor(Color.BLACK);
+                g2.fillRect(0, 0, width, bandHeight);
+                g2.dispose();
+            }
+        });
+    }
+
+    // ===== PRICING TABLE RENDERERS AND STYLE =====
     private void stylePricingTable() {
         PricingTable.setBackground(INPUT_BACKGROUND);
         PricingTable.setForeground(TEXT_PRIMARY);
@@ -249,6 +390,7 @@ public class Receipt_UI extends JFrame {
     }
 
     private static void setPricingColumnPreferredWidths(JTable table) {
+        table.getColumnModel().getColumn(0).setPreferredWidth(180);
         table.getColumnModel().getColumn(1).setPreferredWidth(120);
         table.getColumnModel().getColumn(2).setPreferredWidth(140);
     }
@@ -277,11 +419,15 @@ public class Receipt_UI extends JFrame {
                 cell.setBackground(PANEL_BACKGROUND);
                 cell.setForeground(TEXT_PRIMARY);
                 setFont(new Font("Segoe UI", Font.BOLD, 12));
-                setHorizontalAlignment(pricingColumnAlignment(column));
+                setHorizontalAlignment(pricingHeaderAlignment(column));
                 setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
                 return cell;
             }
         };
+    }
+
+    private static int pricingHeaderAlignment(int column) {
+        return column == 3 ? SwingConstants.CENTER : pricingColumnAlignment(column);
     }
 
     private static DefaultTableCellRenderer createPricingCellRenderer(int alignment) {
@@ -309,6 +455,7 @@ public class Receipt_UI extends JFrame {
         };
     }
 
+    // ===== FORMATTING HELPERS =====
     private String formatDate(LocalDate date) {
         return date != null ? date.format(DATE_FORMATTER) : UNAVAILABLE;
     }
@@ -317,18 +464,20 @@ public class Receipt_UI extends JFrame {
         return (value != null && !value.trim().isEmpty()) ? value.trim() : UNAVAILABLE;
     }
 
+    // ===== STANDALONE PREVIEW =====
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             Receipt_UI receipt = new Receipt_UI();
-            receipt.setReceiptDetails(
+            ReservationDetails reservationDetails = new ReservationDetails(
                     null,
                     "",
                     "   ",
-                    LocalDate.now(),
+                    "",
                     null,
-                    null
+                    LocalDate.of(2026, 12, 24),
+                    LocalDate.of(2026, 12, 27)
             );
-            receipt.setPricingSummary(16450.0, LocalDate.of(2026, 12, 24), LocalDate.of(2026, 12, 27));
+            receipt.setReservationDetails(reservationDetails, LocalDate.now(), 16450.0);
             receipt.setVisible(true);
         });
     }
