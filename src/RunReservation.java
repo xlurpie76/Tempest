@@ -38,7 +38,6 @@ public class RunReservation {
             JPanel calendarPnl = roomList.getCalendarPnl();
             calendarPnl.setLayout(new BorderLayout());
             calendarPnl.add(calendar.getRootPanel(), BorderLayout.CENTER);
-
             JPanel roomAndCalendarPanel = new JPanel(new BorderLayout(12, 0));
             roomAndCalendarPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
             roomAndCalendarPanel.add(roomList.getRootPanel(), BorderLayout.CENTER);
@@ -66,6 +65,8 @@ public class RunReservation {
             });
 
             roomList.setOnBookClicked(() -> {
+                //DEC 5: Added line 69 to get Selected Room Type for Receipt
+                paymentDetails.setSelectedRoomType(roomList.getSelectedRoom().getName());
                 paymentDetails.setTotalPrice(calendar.getTotalPrice());
                 paymentDetails.setStayDates(calendar.getStartDate(), calendar.getEndDate());
                 showPanel(contactRef[0].getRootPanel());
