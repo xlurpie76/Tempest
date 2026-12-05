@@ -4,7 +4,9 @@ import javax.swing.*;
 import javax.swing.border.LineBorder;
 import java.awt.*;
 import java.awt.event.ItemEvent;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class ContactInfoForm {
@@ -66,6 +68,33 @@ public class ContactInfoForm {
 
     public String getEmailAdd() {
         return tfEmailAdd != null ? tfEmailAdd.getText().trim() : "";
+    }
+
+    public String getLocationAddress() {
+        return formatLocationAddress(
+                cbCity != null ? (String) cbCity.getSelectedItem() : null,
+                cbAddress != null ? (String) cbAddress.getSelectedItem() : null
+        );
+    }
+
+    static String formatLocationAddress(String city, String province) {
+        List<String> addressParts = new ArrayList<>();
+        addAddressPart(addressParts, city);
+        addAddressPart(addressParts, province);
+        return String.join(", ", addressParts);
+    }
+
+    private static void addAddressPart(List<String> addressParts, String value) {
+        if (value == null) {
+            return;
+        }
+        String part = value.trim();
+        if (!part.isEmpty()
+                && !part.equals("Select Province")
+                && !part.equals("Select City")
+                && !part.equals("Select City First")) {
+            addressParts.add(part);
+        }
     }
 
     private void initLocationData() {
