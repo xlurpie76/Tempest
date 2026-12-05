@@ -10,7 +10,10 @@ import javax.swing.text.BadLocationException;
 import javax.swing.text.DocumentFilter;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
 import java.awt.Image;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -21,7 +24,7 @@ import java.time.LocalDate;
 
 public class Payment_Details extends JPanel {
     private JPanel pnlMAIN;
-    private JPanel pnl1;
+    private JPanel centeredRootPanel;
     private JLabel jlPaymentDetails;
     private JPanel cdetailsPanel;
     private JTextField tfCnumber;
@@ -42,8 +45,6 @@ public class Payment_Details extends JPanel {
     private JLabel ExpiryDateError1;
     private JLabel CVVHolderError1;
     private JLabel jlPrice;
-    // Optional: if you add a JLabel bound in your .form file for the lock icon, uncomment below:
-    // private JLabel lockLabel;
 
     private Payment selectedPaymentMethod = null;
     private double totalPrice = 0.0;
@@ -52,6 +53,7 @@ public class Payment_Details extends JPanel {
     private String guestName = "";
     private String guestPhone = "";
     private String guestEmail = "";
+    private String selectedRoomType = "";
     private LocalDate checkInDate;
     private LocalDate checkOutDate;
 
@@ -63,17 +65,23 @@ public class Payment_Details extends JPanel {
     private static final String EXPIRY_HINT = "MM/YY";
     private static final String CVV_HINT = "CVC/CVV";
 
-    private static final Color HINT_GRAY = new Color(150, 150, 150);
-    private static final Color INPUT_BLACK = Color.BLACK;
-    private static final Color ERROR_RED = new Color(255, 18, 0);
-    private static final Color NORMAL_BORDER_COLOR = new Color(150, 150, 150);
+    private static final Color BACKGROUND = new Color(11, 18, 32);
+    private static final Color PANEL_BACKGROUND = new Color(17, 28, 46);
+    private static final Color INPUT_BACKGROUND = new Color(13, 23, 38);
+    private static final Color ACCENT_BLUE = new Color(56, 139, 253);
+    private static final Color BUTTON_BACKGROUND = new Color(28, 42, 63);
+    private static final Color TEXT_PRIMARY = new Color(230, 237, 243);
+    private static final Color HINT_GRAY = new Color(139, 148, 158);
+    private static final Color ERROR_RED = new Color(248, 81, 73);
+    private static final Color NORMAL_BORDER_COLOR = new Color(48, 63, 82);
+    private static final Dimension PAYMENT_PANEL_SIZE = new Dimension(560, 500);
 
     // Default constructor for standalone testing
     public Payment_Details() {
         this(null);
         JFrame frame = new JFrame("CHECKOUT");
-        frame.setContentPane(pnlMAIN);
-        frame.setSize(400, 495);
+        frame.setContentPane(getRootPanel());
+        frame.setSize(620, 560);
         frame.setLocationRelativeTo(null);
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setVisible(true);
@@ -82,23 +90,27 @@ public class Payment_Details extends JPanel {
     // Constructor used by hotel.Main
     public Payment_Details(Runnable onPaymentSuccess) {
         this.onPaymentSuccess = onPaymentSuccess;
+        applyDarkTheme();
+        centeredRootPanel = createCenteredRootPanel(pnlMAIN);
 
         jlPaymentDetails.setBorder(
                 BorderFactory.createCompoundBorder(
-                        BorderFactory.createMatteBorder(0, 0, 1, 0, Color.BLUE),
-                        BorderFactory.createEmptyBorder(0, 3, 0, 3)
+                        BorderFactory.createMatteBorder(0, 0, 2, 0, ACCENT_BLUE),
+                        BorderFactory.createEmptyBorder(0, 0, 8, 0)
                 )
         );
+        jlPaymentDetails.setForeground(TEXT_PRIMARY);
+        jlPaymentDetails.setFont(new Font("Segoe UI", Font.BOLD, 24));
 
         TitledBorder cdetailsBorder = BorderFactory.createTitledBorder(
-                BorderFactory.createLineBorder(new Color(0, 0, 0), 1),
-                "CardDetails",
+                BorderFactory.createLineBorder(NORMAL_BORDER_COLOR, 1),
+                "Card details",
                 TitledBorder.LEFT,
                 TitledBorder.TOP,
-                new Font("Arial Black", Font.PLAIN, 20),
-                Color.BLACK
+                new Font("Segoe UI", Font.BOLD, 14),
+                TEXT_PRIMARY
         );
-        cdetailsBorder.setTitleColor(Color.BLACK);
+        cdetailsBorder.setTitleColor(TEXT_PRIMARY);
         cdetailsPanel.setBorder(cdetailsBorder);
 
         TitledBorder pymentmethodBorder = BorderFactory.createTitledBorder(
@@ -106,14 +118,13 @@ public class Payment_Details extends JPanel {
                 "Payment Method",
                 TitledBorder.LEFT,
                 TitledBorder.TOP,
-                new Font("Arial Black", Font.BOLD, 12),
-                Color.BLACK
+                new Font("Segoe UI", Font.BOLD, 14),
+                TEXT_PRIMARY
         );
-        pymentmethodBorder.setTitleColor(Color.BLACK);
+        pymentmethodBorder.setTitleColor(TEXT_PRIMARY);
         pymentmethodpnl.setBorder(pymentmethodBorder);
 
-        VISAButton.setBackground(Color.WHITE);
-        mastercardButton.setBackground(Color.WHITE);
+        setPaymentMethodButtonState(null);
         setupPaymentIcons();
 
         clearAllErrors();
@@ -127,8 +138,7 @@ public class Payment_Details extends JPanel {
             @Override
             public void actionPerformed(ActionEvent e) {
                 selectedPaymentMethod = new Visa();
-                VISAButton.setBackground(Color.CYAN);
-                mastercardButton.setBackground(Color.WHITE);
+                setPaymentMethodButtonState(VISAButton);
                 JOptionPane.showMessageDialog(getParentComponent(), "VISA selected.");
             }
         });
@@ -137,8 +147,7 @@ public class Payment_Details extends JPanel {
             @Override
             public void actionPerformed(ActionEvent e) {
                 selectedPaymentMethod = new Mastercard();
-                mastercardButton.setBackground(Color.CYAN);
-                VISAButton.setBackground(Color.WHITE);
+                setPaymentMethodButtonState(mastercardButton);
                 JOptionPane.showMessageDialog(getParentComponent(), "Mastercard selected.");
             }
         });
@@ -244,6 +253,12 @@ public class Payment_Details extends JPanel {
                                 checkInDate,
                                 checkOutDate
                         );
+                        receiptFrame.setPricingSummary(
+                                selectedRoomType,
+                                totalPrice,
+                                checkInDate,
+                                checkOutDate
+                        );
                         receiptFrame.setVisible(true);
 
                         resetForm();
@@ -275,11 +290,77 @@ public class Payment_Details extends JPanel {
             mastercardButton.setIcon(mastercardIcon);
         }
 
-        // Example if you add a JLabel named lockLabel in your .form file:
-        // ImageIcon lockIcon = loadPackageIcon("lock.png", 18, 18);
-        // if (lockIcon != null && lockLabel != null) {
-        //     lockLabel.setIcon(lockIcon);
-        // }
+    }
+
+    private void applyDarkTheme() {
+        applyComponentTheme(pnlMAIN);
+        pnlMAIN.setBackground(BACKGROUND);
+
+        processPaymentButton.setBackground(ACCENT_BLUE);
+        processPaymentButton.setForeground(Color.WHITE);
+        processPaymentButton.setFont(new Font("Segoe UI", Font.BOLD, 14));
+    }
+
+    private void applyComponentTheme(Component component) {
+        if (component instanceof JPanel) {
+            component.setBackground(PANEL_BACKGROUND);
+            component.setForeground(TEXT_PRIMARY);
+            ((JPanel) component).setOpaque(true);
+        } else if (component instanceof JLabel) {
+            component.setForeground(TEXT_PRIMARY);
+            component.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        } else if (component instanceof JTextField) {
+            styleInputField((JTextField) component);
+        } else if (component instanceof JButton) {
+            styleButton((JButton) component);
+        }
+
+        if (component instanceof java.awt.Container) {
+            for (Component child : ((java.awt.Container) component).getComponents()) {
+                applyComponentTheme(child);
+            }
+        }
+    }
+
+    private void styleInputField(JTextField field) {
+        field.setBackground(INPUT_BACKGROUND);
+        field.setForeground(TEXT_PRIMARY);
+        field.setCaretColor(ACCENT_BLUE);
+        field.setSelectionColor(new Color(45, 93, 150));
+        field.setSelectedTextColor(Color.WHITE);
+        field.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        field.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(NORMAL_BORDER_COLOR, 1),
+                BorderFactory.createEmptyBorder(7, 10, 7, 10)
+        ));
+    }
+
+    private void styleButton(JButton button) {
+        button.setOpaque(true);
+        button.setContentAreaFilled(true);
+        button.setFocusPainted(false);
+        button.setBackground(BUTTON_BACKGROUND);
+        button.setForeground(TEXT_PRIMARY);
+        button.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        button.setRolloverEnabled(true);
+        button.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(NORMAL_BORDER_COLOR, 1),
+                BorderFactory.createEmptyBorder(7, 12, 7, 12)
+        ));
+    }
+
+    private void setPaymentMethodButtonState(JButton selectedButton) {
+        setPaymentMethodButtonState(VISAButton, selectedButton == VISAButton);
+        setPaymentMethodButtonState(mastercardButton, selectedButton == mastercardButton);
+    }
+
+    private void setPaymentMethodButtonState(JButton button, boolean selected) {
+        button.setBackground(selected ? ACCENT_BLUE : BUTTON_BACKGROUND);
+        button.setForeground(selected ? Color.WHITE : TEXT_PRIMARY);
+        button.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(selected ? ACCENT_BLUE : NORMAL_BORDER_COLOR, 1),
+                BorderFactory.createEmptyBorder(7, 12, 7, 12)
+        ));
     }
 
     private ImageIcon loadPackageIcon(String fileName, int width, int height) {
@@ -294,7 +375,18 @@ public class Payment_Details extends JPanel {
     }
 
     public JPanel getRootPanel() {
-        return pnlMAIN;
+        return centeredRootPanel;
+    }
+
+    private static JPanel createCenteredRootPanel(JPanel form) {
+        form.setPreferredSize(new Dimension(PAYMENT_PANEL_SIZE));
+        form.setMinimumSize(new Dimension(PAYMENT_PANEL_SIZE));
+        form.setMaximumSize(new Dimension(PAYMENT_PANEL_SIZE));
+
+        JPanel container = new JPanel(new GridBagLayout());
+        container.setBackground(BACKGROUND);
+        container.add(form, new GridBagConstraints());
+        return container;
     }
 
     public void setTotalPrice(double totalPrice) {
@@ -315,14 +407,17 @@ public class Payment_Details extends JPanel {
         this.checkOutDate = checkOutDate;
     }
 
+    public void setSelectedRoomType(String selectedRoomType) {
+        this.selectedRoomType = selectedRoomType != null ? selectedRoomType : "";
+    }
+
     private Component getParentComponent() {
         return SwingUtilities.getWindowAncestor(pnlMAIN);
     }
 
     private void resetForm() {
         selectedPaymentMethod = null;
-        VISAButton.setBackground(Color.WHITE);
-        mastercardButton.setBackground(Color.WHITE);
+        setPaymentMethodButtonState(null);
         clearAllErrors();
         setupPlaceholder(tfHolderName, NAME_HINT);
         setupPlaceholder(tfCnumber, CARD_HINT);
@@ -339,7 +434,7 @@ public class Payment_Details extends JPanel {
             public void focusGained(FocusEvent e) {
                 if (actualCvvDigits.isEmpty() && textField4.getForeground().equals(HINT_GRAY)) {
                     setCvvDisplay("");
-                    textField4.setForeground(INPUT_BLACK);
+                    textField4.setForeground(TEXT_PRIMARY);
                 }
             }
 
@@ -415,7 +510,7 @@ public class Payment_Details extends JPanel {
                 String masked = maskDigits(actualCvvDigits);
 
                 setCvvDisplay(masked);
-                field.setForeground(INPUT_BLACK);
+                field.setForeground(TEXT_PRIMARY);
             }
 
             @Override
@@ -495,7 +590,7 @@ public class Payment_Details extends JPanel {
             public void focusGained(FocusEvent e) {
                 if (field.getText().equals(hint) && field.getForeground().equals(HINT_GRAY)) {
                     field.setText("");
-                    field.setForeground(INPUT_BLACK);
+                    field.setForeground(TEXT_PRIMARY);
                 }
             }
 
@@ -527,7 +622,9 @@ public class Payment_Details extends JPanel {
     }
 
     private void hideErrorLabel(JLabel label, JTextField field) {
-        if (field != null) field.setBorder(BorderFactory.createLineBorder(NORMAL_BORDER_COLOR, 1));
+        if (field != null) {
+            styleInputField(field);
+        }
         if (label != null) label.setVisible(false);
     }
 
@@ -553,6 +650,7 @@ public class Payment_Details extends JPanel {
         hideErrorLabel(ExpiryDateError1, textField3);
         hideErrorLabel(CVVHolderError1, textField4);
     }
+
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(Payment_Details::new);
