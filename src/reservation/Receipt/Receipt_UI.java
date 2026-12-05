@@ -254,7 +254,7 @@ public class Receipt_UI extends JFrame {
     }
 
     private static int pricingColumnAlignment(int column) {
-        if (column == 1) {
+        if (column == 1 || column == 2) {
             return SwingConstants.CENTER;
         }
         return column == 3 ? SwingConstants.RIGHT : SwingConstants.LEFT;
