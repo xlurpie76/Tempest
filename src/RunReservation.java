@@ -1,6 +1,7 @@
 import reservation.calendar.Calendar;
 import reservation.contact.ContactInfoForm;
 import reservation.payment_details.Payment_Details;
+import reservation.payment_details.ReservationDetails;
 import reservation.room.RoomListPanel;
 
 import javax.swing.*;
@@ -18,7 +19,7 @@ public class RunReservation {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             mainFrame = new JFrame("Tempest Hotel");
-            mainFrame.setSize(1100, 550);
+            mainFrame.setSize(1100, 660);
             mainFrame.setLocationRelativeTo(null);
             mainFrame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
@@ -42,19 +43,26 @@ public class RunReservation {
             roomAndCalendarPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
             roomAndCalendarPanel.add(roomList.getRootPanel(), BorderLayout.CENTER);
 
-            Payment_Details paymentDetails = new Payment_Details(
-                    () -> showPanel(roomAndCalendarPanel)
-            );
-
             final ContactInfoForm[] contactRef = new ContactInfoForm[1];
             contactRef[0] = new ContactInfoForm(
                     () -> showPanel(roomAndCalendarPanel),
                     () -> {
-                        paymentDetails.setGuestInfo(
+                        ReservationDetails reservationDetails = new ReservationDetails(
                                 contactRef[0].getFullName(),
                                 contactRef[0].getPhoneNum(),
-                                contactRef[0].getEmailAdd()
+                                contactRef[0].getEmailAdd(),
+                                contactRef[0].getLocationAddress(),
+                                roomList.getSelectedRoom().getName(),
+                                calendar.getStartDate(),
+                                calendar.getEndDate()
                         );
+                        Payment_Details paymentDetails = new Payment_Details(
+                                reservationDetails,
+                                () -> showPanel(roomAndCalendarPanel),
+                                () -> showPanel(contactRef[0].getRootPanel()),
+                                () -> showPanel(roomAndCalendarPanel)
+                        );
+                        paymentDetails.setTotalPrice(calendar.getTotalPrice());
                         showPanel(paymentDetails.getRootPanel());
                     }
             );
@@ -64,13 +72,7 @@ public class RunReservation {
                 updateTotal.run();
             });
 
-            roomList.setOnBookClicked(() -> {
-                //DEC 5: Added line 69 to get Selected Room Type for Receipt
-                paymentDetails.setSelectedRoomType(roomList.getSelectedRoom().getName());
-                paymentDetails.setTotalPrice(calendar.getTotalPrice());
-                paymentDetails.setStayDates(calendar.getStartDate(), calendar.getEndDate());
-                showPanel(contactRef[0].getRootPanel());
-            });
+            roomList.setOnBookClicked(() -> showPanel(contactRef[0].getRootPanel()));
 
             mainFrame.setContentPane(roomAndCalendarPanel);
             mainFrame.setVisible(true);
