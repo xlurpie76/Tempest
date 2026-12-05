@@ -3,6 +3,7 @@ package reservation.Receipt;
 import reservation.payment_details.ReservationDetails;
 
 import javax.swing.*;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.plaf.*;
 import javax.swing.table.*;
 import javax.imageio.*;
@@ -13,6 +14,9 @@ import java.net.*;
 import java.time.*;
 import java.time.format.*;
 import java.time.temporal.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 
 public class Receipt_UI extends JFrame {
     // ===== RECEIPT FORMATTING AND THEME =====
@@ -56,6 +60,7 @@ public class Receipt_UI extends JFrame {
     private JScrollPane pricingPane;
     private JTable PricingTable;
     private DefaultTableModel pricingTableModel;
+    private JButton downloadReceiptButton;
 
     // ===== RECEIPT WINDOW SETUP =====
     public Receipt_UI() {
@@ -65,6 +70,7 @@ public class Receipt_UI extends JFrame {
         }
         initPricingTable();
         applyReceiptTheme();
+        downloadReceiptButton.addActionListener(event -> chooseReceiptSavePath());
         setSize(600, 560);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
@@ -165,6 +171,124 @@ public class Receipt_UI extends JFrame {
                 reservationDetails.getCheckInDate(),
                 reservationDetails.getCheckOutDate()
         );
+    }
+
+    // ===== LOCAL RECEIPT EXPORT =====
+    private void chooseReceiptSavePath() {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Save receipt");
+        chooser.setAcceptAllFileFilterUsed(false);
+        FileNameExtensionFilter pdfFilter = new FileNameExtensionFilter("PDF files (*.pdf)", "pdf");
+        FileNameExtensionFilter textFilter = new FileNameExtensionFilter("Text files (*.txt)", "txt");
+        chooser.addChoosableFileFilter(pdfFilter);
+        chooser.addChoosableFileFilter(textFilter);
+        chooser.setFileFilter(pdfFilter);
+        chooser.setSelectedFile(new File("Tempest-Hotel-Receipt.pdf"));
+
+        if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+
+        File selectedFile = chooser.getSelectedFile();
+        if (selectedFile == null) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "No file was selected.",
+                    "Receipt export failed",
+                    JOptionPane.ERROR_MESSAGE
+            );
+            return;
+        }
+
+        boolean exportPdf = chooser.getFileFilter() == pdfFilter;
+        String extension = exportPdf ? ".pdf" : ".txt";
+        File destination = ensureReceiptExtension(selectedFile, extension);
+        try {
+            if (destination.exists()) {
+                int overwrite = JOptionPane.showConfirmDialog(
+                        this,
+                        "Replace the existing file?",
+                        "Confirm overwrite",
+                        JOptionPane.YES_NO_OPTION,
+                        JOptionPane.WARNING_MESSAGE
+                );
+                if (overwrite != JOptionPane.YES_OPTION) {
+                    return;
+                }
+            }
+
+            ReceiptExporter.ReceiptData receipt = captureReceiptData();
+            if (exportPdf) {
+                ReceiptExporter.export(destination.toPath(), receipt);
+            } else {
+                ReceiptExporter.exportText(destination.toPath(), receipt);
+            }
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Receipt saved to:\n" + destination.getAbsolutePath(),
+                    "Receipt saved",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+        } catch (IOException | SecurityException ex) {
+            String reason = ex.getMessage() == null ? ex.toString() : ex.getMessage();
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Could not save the receipt:\n" + reason,
+                    "Receipt export failed",
+                    JOptionPane.ERROR_MESSAGE
+            );
+        }
+    }
+
+    private ReceiptExporter.ReceiptData captureReceiptData() {
+        List<ReceiptExporter.PricingRow> rows = new ArrayList<>();
+        for (int row = 0; row < PricingTable.getRowCount(); row++) {
+            rows.add(new ReceiptExporter.PricingRow(
+                    getVisibleCellText(row, 0),
+                    getVisibleCellText(row, 1),
+                    getVisibleCellText(row, 2),
+                    getVisibleCellText(row, 3)
+            ));
+        }
+
+        return new ReceiptExporter.ReceiptData(
+                labelText(nmplder),
+                labelText(contactplder),
+                labelText(Emlplder),
+                labelText(rdplder),
+                labelText(chkinplder),
+                labelText(cOplder),
+                labelText(addressplder),
+                rows
+        );
+    }
+
+    private String getVisibleCellText(int row, int column) {
+        TableCellRenderer renderer = PricingTable.getCellRenderer(row, column);
+        Component renderedCell = PricingTable.prepareRenderer(renderer, row, column);
+        if (renderedCell instanceof JLabel label) {
+            return label.getText();
+        }
+        Object value = PricingTable.getValueAt(row, column);
+        return value == null ? "" : value.toString();
+    }
+
+    private static String labelText(JLabel label) {
+        return label == null ? "" : label.getText();
+    }
+
+    private static File ensureReceiptExtension(File file, String extension) {
+        String fileName = file.getName();
+        String lowerFileName = fileName.toLowerCase(Locale.ROOT);
+        if (lowerFileName.endsWith(extension)) {
+            return file;
+        }
+
+        if (lowerFileName.endsWith(".pdf") || lowerFileName.endsWith(".txt")) {
+            fileName = fileName.substring(0, fileName.lastIndexOf('.'));
+            return new File(file.getAbsoluteFile().getParentFile(), fileName + extension);
+        }
+        return new File(file.getAbsolutePath() + extension);
     }
 
     // ===== PRICING SUMMARY AND ROOM NAME =====
@@ -295,6 +419,15 @@ public class Receipt_UI extends JFrame {
         HRlabel.setFont(new Font("Segoe UI", Font.BOLD, 24));
         HRlabel.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 0));
         stylePricingTable();
+
+        downloadReceiptButton.setBackground(ACCENT_BLUE);
+        downloadReceiptButton.setForeground(Color.WHITE);
+        downloadReceiptButton.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        downloadReceiptButton.setFocusPainted(false);
+        downloadReceiptButton.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(ACCENT_BLUE, 1),
+                BorderFactory.createEmptyBorder(7, 14, 7, 14)
+        ));
     }
 
     private static void applyHeaderBackground(JPanel backgroundPanel, JPanel headerPanel, JPanel dividerPanel) {
