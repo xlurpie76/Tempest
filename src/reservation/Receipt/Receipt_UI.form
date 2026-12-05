@@ -1,20 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form xmlns="http://www.intellij.com/uidesigner/form/" version="1" bind-to-class="reservation.Receipt.Receipt_UI">
   <grid id="27dc6" binding="pnlMain" layout-manager="GridLayoutManager" row-count="1" column-count="1" same-size-horizontally="false" same-size-vertically="false" hgap="-1" vgap="-1">
-    <margin top="0" left="0" bottom="0" right="0"/>
+    <margin top="16" left="16" bottom="16" right="16"/>
     <constraints>
-      <xy x="20" y="20" width="518" height="400"/>
+      <xy x="20" y="20" width="560" height="460"/>
     </constraints>
-    <properties/>
+    <properties>
+      <background color="-16051680"/>
+      <foreground color="-1643021"/>
+    </properties>
     <border type="none"/>
     <children>
-      <grid id="98629" binding="Wholepnl" layout-manager="GridLayoutManager" row-count="10" column-count="3" same-size-horizontally="false" same-size-vertically="false" hgap="-1" vgap="-1">
-        <margin top="0" left="0" bottom="0" right="0"/>
+      <grid id="98629" binding="Wholepnl" layout-manager="GridLayoutManager" row-count="11" column-count="3" same-size-horizontally="false" same-size-vertically="false" hgap="14" vgap="7">
+        <margin top="12" left="12" bottom="12" right="12"/>
         <constraints>
           <grid row="0" column="0" row-span="1" col-span="1" vsize-policy="3" hsize-policy="3" anchor="0" fill="3" indent="0" use-parent-layout="false"/>
         </constraints>
         <properties>
-          <background color="-2424845"/>
+          <background color="-15655890"/>
         </properties>
         <border type="none"/>
         <children>
@@ -24,7 +27,7 @@
               <grid row="0" column="0" row-span="1" col-span="3" vsize-policy="3" hsize-policy="3" anchor="0" fill="3" indent="0" use-parent-layout="false"/>
             </constraints>
             <properties>
-              <background color="-16761462"/>
+              <background color="-15655890"/>
               <inheritsPopupMenu value="true"/>
             </properties>
             <border type="none"/>
@@ -34,9 +37,8 @@
                   <grid row="0" column="2" row-span="1" col-span="1" vsize-policy="0" hsize-policy="0" anchor="0" fill="0" indent="0" use-parent-layout="false"/>
                 </constraints>
                 <properties>
-                  <background color="-1511681"/>
                   <font name="Segoe UI Black" size="26"/>
-                  <foreground color="-520"/>
+                  <foreground color="-1643021"/>
                   <opaque value="false"/>
                   <text value="HOTEL RECEIPT"/>
                 </properties>
@@ -56,6 +58,7 @@
                   <grid row="0" column="0" row-span="1" col-span="1" vsize-policy="0" hsize-policy="0" anchor="8" fill="0" indent="0" use-parent-layout="false"/>
                 </constraints>
                 <properties>
+                  <icon value="reservation/Receipt/Logo.png"/>
                   <text value=""/>
                 </properties>
               </component>
@@ -72,7 +75,7 @@
           </grid>
           <vspacer id="c4884">
             <constraints>
-              <grid row="9" column="0" row-span="1" col-span="3" vsize-policy="6" hsize-policy="1" anchor="0" fill="2" indent="0" use-parent-layout="false"/>
+              <grid row="10" column="0" row-span="1" col-span="3" vsize-policy="6" hsize-policy="1" anchor="0" fill="2" indent="0" use-parent-layout="false"/>
             </constraints>
           </vspacer>
           <grid id="c3b42" binding="JColorBg1" layout-manager="GridLayoutManager" row-count="1" column-count="1" same-size-horizontally="false" same-size-vertically="false" hgap="-1" vgap="-1">
@@ -81,7 +84,7 @@
               <grid row="1" column="0" row-span="1" col-span="3" vsize-policy="3" hsize-policy="3" anchor="0" fill="3" indent="0" use-parent-layout="false"/>
             </constraints>
             <properties>
-              <background color="-16770103"/>
+              <background color="-13075493"/>
             </properties>
             <border type="none"/>
             <children/>
@@ -92,11 +95,11 @@
               <grid row="2" column="0" row-span="1" col-span="3" vsize-policy="3" hsize-policy="3" anchor="0" fill="3" indent="0" use-parent-layout="false"/>
             </constraints>
             <properties>
-              <background color="-589828"/>
+              <background color="-15655890"/>
             </properties>
             <border type="none"/>
             <children>
-              <component id="a0c35" class="javax.swing.JLabel">
+              <component id="a0c35" class="javax.swing.JLabel" binding="billToLabel">
                 <constraints>
                   <grid row="0" column="0" row-span="1" col-span="1" vsize-policy="0" hsize-policy="0" anchor="8" fill="0" indent="0" use-parent-layout="false"/>
                 </constraints>
@@ -117,10 +120,10 @@
               <grid row="3" column="0" row-span="1" col-span="1" vsize-policy="0" hsize-policy="0" anchor="8" fill="0" indent="0" use-parent-layout="false"/>
             </constraints>
             <properties>
-              <background color="-16777216"/>
+              <background color="-15655890"/>
               <focusable value="true"/>
               <font name="Segoe UI Black" size="12"/>
-              <foreground color="-16777216"/>
+              <foreground color="-13075493"/>
               <text value="Name"/>
             </properties>
           </component>
@@ -129,10 +132,10 @@
               <grid row="5" column="0" row-span="1" col-span="2" vsize-policy="0" hsize-policy="0" anchor="8" fill="0" indent="0" use-parent-layout="false"/>
             </constraints>
             <properties>
-              <background color="-16777216"/>
+              <background color="-15655890"/>
               <focusable value="true"/>
               <font name="Segoe UI Black" size="12"/>
-              <foreground color="-16777216"/>
+              <foreground color="-13075493"/>
               <text value="Contact no."/>
             </properties>
           </component>
@@ -141,10 +144,10 @@
               <grid row="5" column="2" row-span="1" col-span="1" vsize-policy="0" hsize-policy="0" anchor="8" fill="0" indent="0" use-parent-layout="false"/>
             </constraints>
             <properties>
-              <background color="-16777216"/>
+              <background color="-15655890"/>
               <focusable value="true"/>
               <font name="Segoe UI Black" size="12"/>
-              <foreground color="-16777216"/>
+              <foreground color="-13075493"/>
               <text value="Check In"/>
             </properties>
           </component>
@@ -153,10 +156,10 @@
               <grid row="3" column="2" row-span="1" col-span="1" vsize-policy="0" hsize-policy="0" anchor="8" fill="0" indent="0" use-parent-layout="false"/>
             </constraints>
             <properties>
-              <background color="-16777216"/>
+              <background color="-15655890"/>
               <focusable value="true"/>
               <font name="Segoe UI Black" size="12"/>
-              <foreground color="-16777216"/>
+              <foreground color="-13075493"/>
               <text value="Receipt Date"/>
             </properties>
           </component>
@@ -165,10 +168,10 @@
               <grid row="7" column="0" row-span="1" col-span="1" vsize-policy="0" hsize-policy="0" anchor="8" fill="0" indent="0" use-parent-layout="false"/>
             </constraints>
             <properties>
-              <background color="-16777216"/>
+              <background color="-15655890"/>
               <focusable value="true"/>
               <font name="Segoe UI Black" size="12"/>
-              <foreground color="-16777216"/>
+              <foreground color="-13075493"/>
               <text value="Email"/>
             </properties>
           </component>
@@ -177,10 +180,10 @@
               <grid row="7" column="2" row-span="1" col-span="1" vsize-policy="0" hsize-policy="0" anchor="8" fill="0" indent="0" use-parent-layout="false"/>
             </constraints>
             <properties>
-              <background color="-16777216"/>
+              <background color="-15655890"/>
               <focusable value="true"/>
               <font name="Segoe UI Black" size="12"/>
-              <foreground color="-16777216"/>
+              <foreground color="-13075493"/>
               <text value="Check out"/>
             </properties>
           </component>
@@ -189,8 +192,8 @@
               <grid row="4" column="0" row-span="1" col-span="1" vsize-policy="0" hsize-policy="0" anchor="8" fill="0" indent="0" use-parent-layout="false"/>
             </constraints>
             <properties>
-              <font name="Segoe UI" size="9"/>
-              <foreground color="-16777216"/>
+              <font name="Segoe UI" size="12"/>
+              <foreground color="-1643021"/>
               <text value="Placeholder"/>
             </properties>
           </component>
@@ -199,8 +202,8 @@
               <grid row="4" column="2" row-span="1" col-span="1" vsize-policy="0" hsize-policy="0" anchor="8" fill="0" indent="0" use-parent-layout="false"/>
             </constraints>
             <properties>
-              <font name="Segoe UI" size="9"/>
-              <foreground color="-16777216"/>
+              <font name="Segoe UI" size="12"/>
+              <foreground color="-1643021"/>
               <text value="Placeholder"/>
             </properties>
           </component>
@@ -209,8 +212,8 @@
               <grid row="6" column="0" row-span="1" col-span="1" vsize-policy="0" hsize-policy="0" anchor="8" fill="0" indent="0" use-parent-layout="false"/>
             </constraints>
             <properties>
-              <font name="Segoe UI" size="9"/>
-              <foreground color="-16777216"/>
+              <font name="Segoe UI" size="12"/>
+              <foreground color="-1643021"/>
               <text value="PlaceHolder"/>
             </properties>
           </component>
@@ -219,8 +222,8 @@
               <grid row="6" column="2" row-span="1" col-span="1" vsize-policy="0" hsize-policy="0" anchor="8" fill="0" indent="0" use-parent-layout="false"/>
             </constraints>
             <properties>
-              <font name="Segoe UI" size="9"/>
-              <foreground color="-16777216"/>
+              <font name="Segoe UI" size="12"/>
+              <foreground color="-1643021"/>
               <text value="PlaceHolder"/>
             </properties>
           </component>
@@ -229,8 +232,8 @@
               <grid row="8" column="0" row-span="1" col-span="1" vsize-policy="0" hsize-policy="0" anchor="8" fill="0" indent="0" use-parent-layout="false"/>
             </constraints>
             <properties>
-              <font name="Segoe UI" size="9"/>
-              <foreground color="-16777216"/>
+              <font name="Segoe UI" size="12"/>
+              <foreground color="-1643021"/>
               <text value="PlaceHolder"/>
             </properties>
           </component>
@@ -239,11 +242,35 @@
               <grid row="8" column="2" row-span="1" col-span="1" vsize-policy="0" hsize-policy="0" anchor="8" fill="0" indent="0" use-parent-layout="false"/>
             </constraints>
             <properties>
-              <font name="Segoe UI" size="9"/>
-              <foreground color="-16777216"/>
+              <font name="Segoe UI" size="12"/>
+              <foreground color="-1643021"/>
               <text value="PlaceHolder"/>
             </properties>
           </component>
+          <scrollpane id="72b3b" binding="pricingPane">
+            <constraints>
+              <grid row="9" column="0" row-span="1" col-span="3" vsize-policy="7" hsize-policy="7" anchor="0" fill="3" indent="0" use-parent-layout="false"/>
+            </constraints>
+            <properties>
+              <background color="-16051680"/>
+            </properties>
+            <border type="line" title="" title-justification="2" title-position="2">
+              <color color="-15655890"/>
+            </border>
+            <children>
+              <component id="96d6" class="javax.swing.JTable" binding="PricingTable">
+                <constraints/>
+                <properties>
+                  <background color="-15919322"/>
+                  <autoCreateColumnsFromModel value="true"/>
+                  <autoCreateRowSorter value="true"/>
+                  <foreground color="-1643021"/>
+                  <rowMargin value="1"/>
+                  <rowSelectionAllowed value="true"/>
+                </properties>
+              </component>
+            </children>
+          </scrollpane>
         </children>
       </grid>
     </children>
