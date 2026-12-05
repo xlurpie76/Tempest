@@ -1,31 +1,35 @@
 package reservation.payment_details;
 
-import reservation.Receipt.Receipt_UI;
+import reservation.Receipt.*;
 
+import javax.imageio.*;
 import javax.swing.*;
-import javax.swing.border.TitledBorder;
-import javax.swing.text.AbstractDocument;
-import javax.swing.text.AttributeSet;
-import javax.swing.text.BadLocationException;
-import javax.swing.text.DocumentFilter;
-import java.awt.Color;
-import java.awt.Component;
-import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.Image;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import java.awt.event.FocusAdapter;
-import java.awt.event.FocusEvent;
-import java.net.URL;
-import java.time.LocalDate;
+import javax.swing.border.*;
+import javax.swing.plaf.*;
+import javax.swing.text.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.awt.image.*;
+import java.io.*;
+import java.net.*;
+import java.time.*;
+import java.util.Objects;
 
 public class Payment_Details extends JPanel {
+    // ===== FORM AND NAVIGATION BINDINGS =====
     private JPanel pnlMAIN;
-    private JPanel centeredRootPanel;
-    private JLabel jlPaymentDetails;
+    private final JPanel centeredRootPanel;
+    private JPanel brandStripPanel;
+    private JPanel brandIdentityPanel;
+    private JButton backButton;
+    private JButton homeButton;
+    private JLabel brandLogo;
+    private JPanel checkoutBannerPanel;
+    private JLabel checkoutLabel;
+    private JSeparator paymentSectionDivider;
+    private JLabel paymentDetailsLabel;
+
+    // ===== FOR THE CARDS: INPUT AND ERROR FIELDS =====
     private JPanel cdetailsPanel;
     private JTextField tfCnumber;
     private JPanel cnumPanel;
@@ -35,7 +39,10 @@ public class Payment_Details extends JPanel {
     private JPanel CdHolderNamePnl;
     private JPanel expdatePanel;
     private JPanel cvvpanel;
+
+    // ===== PAYMENT METHOD CONTROLS =====
     private JPanel pymentmethodpnl;
+    private JScrollPane paymentMethodsScrollPane;
     private JButton VISAButton;
     private JButton mastercardButton;
     private JButton processPaymentButton;
@@ -45,21 +52,26 @@ public class Payment_Details extends JPanel {
     private JLabel ExpiryDateError1;
     private JLabel CVVHolderError1;
     private JLabel jlPrice;
+    private JPanel paymentSecurityNotePanel;
+    private JLabel paymentSecurityEncryptedText;
+    private JLabel paymentSecurityStorageText;
+    private JButton AmericanExpressButton;
+    private JButton UnionPayButton;
+    private JButton JCBbutton;
 
+    // ===== PAYMENT STATE AND CALLBACKS =====
     private Payment selectedPaymentMethod = null;
     private double totalPrice = 0.0;
     private final Runnable onPaymentSuccess;
+    private final Runnable onBack;
+    private final Runnable onHome;
 
-    private String guestName = "";
-    private String guestPhone = "";
-    private String guestEmail = "";
-    private String selectedRoomType = "";
-    private LocalDate checkInDate;
-    private LocalDate checkOutDate;
+    private final ReservationDetails reservationDetails;
 
     private String actualCvvDigits = "";
     private boolean updatingCvvDisplay = false;
 
+    // ===== CARD INPUT AND THEME CONSTANTS =====
     private static final String NAME_HINT = "Name on Card";
     private static final String CARD_HINT = "Card Number";
     private static final String EXPIRY_HINT = "MM/YY";
@@ -74,33 +86,37 @@ public class Payment_Details extends JPanel {
     private static final Color HINT_GRAY = new Color(139, 148, 158);
     private static final Color ERROR_RED = new Color(248, 81, 73);
     private static final Color NORMAL_BORDER_COLOR = new Color(48, 63, 82);
-    private static final Dimension PAYMENT_PANEL_SIZE = new Dimension(560, 500);
+    private static final Dimension PAYMENT_PANEL_SIZE = new Dimension(560, 600);
 
+    // ===== CONSTRUCTION AND INITIALIZATION =====
     // Default constructor for standalone testing
     public Payment_Details() {
-        this(null);
+        this(null, null, null);
         JFrame frame = new JFrame("CHECKOUT");
         frame.setContentPane(getRootPanel());
-        frame.setSize(620, 560);
+        frame.setSize(620, 660);
         frame.setLocationRelativeTo(null);
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setVisible(true);
     }
 
-    // Constructor used by hotel.Main
-    public Payment_Details(Runnable onPaymentSuccess) {
-        this.onPaymentSuccess = onPaymentSuccess;
-        applyDarkTheme();
-        centeredRootPanel = createCenteredRootPanel(pnlMAIN);
+    public Payment_Details(Runnable onPaymentSuccess, Runnable onBack, Runnable onHome) {
+        this(ReservationDetails.empty(), onPaymentSuccess, onBack, onHome);
+    }
 
-        jlPaymentDetails.setBorder(
-                BorderFactory.createCompoundBorder(
-                        BorderFactory.createMatteBorder(0, 0, 2, 0, ACCENT_BLUE),
-                        BorderFactory.createEmptyBorder(0, 0, 8, 0)
-                )
-        );
-        jlPaymentDetails.setForeground(TEXT_PRIMARY);
-        jlPaymentDetails.setFont(new Font("Segoe UI", Font.BOLD, 24));
+    public Payment_Details(
+            ReservationDetails reservationDetails,
+            Runnable onPaymentSuccess,
+            Runnable onBack,
+            Runnable onHome
+    ) {
+        this.reservationDetails = Objects.requireNonNull(reservationDetails, "reservationDetails");
+        this.onPaymentSuccess = onPaymentSuccess;
+        this.onBack = onBack;
+        this.onHome = onHome;
+        applyDarkTheme();
+        setupCheckoutHeader();
+        centeredRootPanel = createCenteredRootPanel(pnlMAIN);
 
         TitledBorder cdetailsBorder = BorderFactory.createTitledBorder(
                 BorderFactory.createLineBorder(NORMAL_BORDER_COLOR, 1),
@@ -123,9 +139,9 @@ public class Payment_Details extends JPanel {
         );
         pymentmethodBorder.setTitleColor(TEXT_PRIMARY);
         pymentmethodpnl.setBorder(pymentmethodBorder);
+        setupPaymentMethodScrolling(paymentMethodsScrollPane);
 
         setPaymentMethodButtonState(null);
-        setupPaymentIcons();
 
         clearAllErrors();
         setupPlaceholder(tfHolderName, NAME_HINT);
@@ -134,164 +150,153 @@ public class Payment_Details extends JPanel {
         setupExpiryInputFilter(textField3);
         setupMaskedCvvField();
 
-        VISAButton.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                selectedPaymentMethod = new Visa();
-                setPaymentMethodButtonState(VISAButton);
-                JOptionPane.showMessageDialog(getParentComponent(), "VISA selected.");
-            }
+        // ===== FOR THE CARDS: PAYMENT METHOD SELECTION =====
+        VISAButton.addActionListener(e -> {
+            selectedPaymentMethod = PaymentMethodFactory.create(PaymentMethodFactory.Type.VISA);
+            setPaymentMethodButtonState(VISAButton);
+            JOptionPane.showMessageDialog(getParentComponent(), "VISA selected.");
         });
 
-        mastercardButton.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                selectedPaymentMethod = new Mastercard();
-                setPaymentMethodButtonState(mastercardButton);
-                JOptionPane.showMessageDialog(getParentComponent(), "Mastercard selected.");
-            }
+        mastercardButton.addActionListener(e -> {
+            selectedPaymentMethod = PaymentMethodFactory.create(PaymentMethodFactory.Type.MASTERCARD);
+            setPaymentMethodButtonState(mastercardButton);
+            JOptionPane.showMessageDialog(getParentComponent(), "Mastercard selected.");
         });
 
-        processPaymentButton.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                clearAllErrors();
+        AmericanExpressButton.addActionListener(e -> {
+            selectedPaymentMethod = PaymentMethodFactory.create(PaymentMethodFactory.Type.AMERICAN_EXPRESS);
+            setPaymentMethodButtonState(AmericanExpressButton);
+            JOptionPane.showMessageDialog(getParentComponent(), "American Express selected.");
+        });
 
-                try {
-                    if (selectedPaymentMethod == null) {
-                        JOptionPane.showMessageDialog(
-                                getParentComponent(),
-                                "Please select a payment method (VISA or Mastercard).",
-                                "Payment Method Error",
-                                JOptionPane.ERROR_MESSAGE
-                        );
-                        return;
-                    }
+        UnionPayButton.addActionListener(e -> {
+            selectedPaymentMethod = PaymentMethodFactory.create(PaymentMethodFactory.Type.UNIONPAY);
+            setPaymentMethodButtonState(UnionPayButton);
+            JOptionPane.showMessageDialog(getParentComponent(), "UnionPay selected.");
+        });
 
-                    String holderName = getFieldInput(tfHolderName, NAME_HINT);
-                    String cardNumber = getFieldInput(tfCnumber, CARD_HINT);
-                    String expiryDate = getFieldInput(textField3, EXPIRY_HINT);
-                    String cvvStr = getCvvInput();
+        JCBbutton.addActionListener(e -> {
+            selectedPaymentMethod = PaymentMethodFactory.create(PaymentMethodFactory.Type.JCB);
+            setPaymentMethodButtonState(JCBbutton);
+            JOptionPane.showMessageDialog(getParentComponent(), "JCB selected.");
+        });
 
-                    boolean hasError = false;
+        // ===== PAYMENT VALIDATION AND PROCESSING =====
+        processPaymentButton.addActionListener(e -> {
+            clearAllErrors();
 
-                    if (holderName.isEmpty()) {
-                        setHolderNameError1("Please enter the cardholder name.");
-                        if (!hasError) tfHolderName.requestFocus();
-                        hasError = true;
-                    } else if (holderName.matches("\\d+")) {
-                        setHolderNameError1("invalid name");
-                        if (!hasError) {
-                            tfHolderName.requestFocus();
-                            tfHolderName.selectAll();
-                        }
-                        hasError = true;
-                    }
-
-                    if (cardNumber.isEmpty()) {
-                        setCardNumberError("Card Number can't be empty.");
-                        if (!hasError) tfCnumber.requestFocus();
-                        hasError = true;
-                    } else if (!cardNumber.matches("\\d+")) {
-                        setCardNumberError("Card Number must contain numbers only.");
-                        if (!hasError) {
-                            tfCnumber.requestFocus();
-                            tfCnumber.selectAll();
-                        }
-                        hasError = true;
-                    }
-
-                    if (expiryDate.isEmpty()) {
-                        setExpiryDateError("Expiry Date can't be empty");
-                        if (!hasError) textField3.requestFocus();
-                        hasError = true;
-                    } else if (!isValidExpiry(expiryDate)) {
-                        setExpiryDateError("Use MM/YY (month 01-12).");
-                        if (!hasError) {
-                            textField3.requestFocus();
-                            textField3.selectAll();
-                        }
-                        hasError = true;
-                    }
-
-                    if (cvvStr.isEmpty()) {
-                        setCvvError("CVV/CVC can't be empty");
-                        if (!hasError) textField4.requestFocus();
-                        hasError = true;
-                    } else if (!cvvStr.matches("\\d{3}")) {
-                        setCvvError("Must be 3 numbers only.");
-                        if (!hasError) {
-                            textField4.requestFocus();
-                            textField4.selectAll();
-                        }
-                        hasError = true;
-                    }
-
-                    if (hasError) {
-                        return;
-                    }
-
-                    int cvv = Integer.parseInt(cvvStr);
-                    CardDetails card = new CardDetails(cardNumber, holderName, expiryDate, cvv);
-                    boolean success = selectedPaymentMethod.processPayment(totalPrice, card);
-
-                    if (success) {
-                        JOptionPane.showMessageDialog(
-                                getParentComponent(),
-                                "Payment successfully processed!",
-                                "Success",
-                                JOptionPane.INFORMATION_MESSAGE
-                        );
-
-                        String receiptName = (guestName != null && !guestName.isBlank()) ? guestName : holderName;
-                        Receipt_UI receiptFrame = new Receipt_UI();
-                        receiptFrame.setReceiptDetails(
-                                receiptName,
-                                guestPhone,
-                                guestEmail,
-                                LocalDate.now(),
-                                checkInDate,
-                                checkOutDate
-                        );
-                        receiptFrame.setPricingSummary(
-                                selectedRoomType,
-                                totalPrice,
-                                checkInDate,
-                                checkOutDate
-                        );
-                        receiptFrame.setVisible(true);
-
-                        resetForm();
-                        if (onPaymentSuccess != null) {
-                            onPaymentSuccess.run();
-                        }
-                    }
-
-                } catch (IllegalArgumentException ex) {
+            try {
+                if (selectedPaymentMethod == null) {
                     JOptionPane.showMessageDialog(
                             getParentComponent(),
-                            ex.getMessage(),
-                            "Validation Error",
+                            "Please select a payment method.",
+                            "Payment Method Error",
                             JOptionPane.ERROR_MESSAGE
                     );
+                    return;
                 }
+
+                String holderName = getFieldInput(tfHolderName, NAME_HINT);
+                String cardNumber = getFieldInput(tfCnumber, CARD_HINT);
+                String expiryDate = getFieldInput(textField3, EXPIRY_HINT);
+                String cvvStr = getCvvInput();
+
+                JTextField firstInvalidField = null;
+                boolean selectFirstInvalidField = false;
+
+                if (holderName.isEmpty()) {
+                    setHolderNameError1("Please enter the cardholder name.");
+                    firstInvalidField = tfHolderName;
+                } else if (holderName.matches("\\d+")) {
+                    setHolderNameError1("invalid name");
+                    firstInvalidField = tfHolderName;
+                    selectFirstInvalidField = true;
+                }
+
+                if (cardNumber.isEmpty()) {
+                    setCardNumberError("Card Number can't be empty.");
+                    if (firstInvalidField == null) firstInvalidField = tfCnumber;
+                } else if (!cardNumber.matches("\\d+")) {
+                    setCardNumberError("Card Number must contain numbers only.");
+                    if (firstInvalidField == null) {
+                        firstInvalidField = tfCnumber;
+                        selectFirstInvalidField = true;
+                    }
+                }
+
+                if (expiryDate.isEmpty()) {
+                    setExpiryDateError("Expiry Date can't be empty");
+                    if (firstInvalidField == null) firstInvalidField = textField3;
+                } else if (!isValidExpiry(expiryDate)) {
+                    setExpiryDateError("Use MM/YY (month 01-12).");
+                    if (firstInvalidField == null) {
+                        firstInvalidField = textField3;
+                        selectFirstInvalidField = true;
+                    }
+                }
+
+                if (cvvStr.isEmpty()) {
+                    setCvvError("CVV/CVC can't be empty");
+                    if (firstInvalidField == null) firstInvalidField = textField4;
+                } else if (!cvvStr.matches("\\d{3}")) {
+                    setCvvError("Must be 3 numbers only.");
+                    if (firstInvalidField == null) {
+                        firstInvalidField = textField4;
+                        selectFirstInvalidField = true;
+                    }
+                }
+
+                if (firstInvalidField != null) {
+                    firstInvalidField.requestFocus();
+                    if (selectFirstInvalidField) firstInvalidField.selectAll();
+                    return;
+                }
+
+                int cvv = Integer.parseInt(cvvStr);
+                CardDetails card = new CardDetails(cardNumber, holderName, expiryDate, cvv);
+                boolean success = selectedPaymentMethod.processPayment(totalPrice, card);
+
+                if (success) {
+                    JOptionPane.showMessageDialog(
+                            getParentComponent(),
+                            "Demo payment completed successfully (simulation only).",
+                            "Demo Payment",
+                            JOptionPane.INFORMATION_MESSAGE
+                    );
+
+                    // ===== RECEIPT HANDOFF =====
+                    String guestName = Objects.requireNonNull(
+                            reservationDetails.getGuestName(),
+                            "ReservationDetails guest name must not be null"
+                    );
+                    String receiptName = !guestName.isBlank() ? guestName : holderName;
+                    Receipt_UI receiptFrame = new Receipt_UI();
+                    receiptFrame.setReservationDetails(
+                            reservationDetails,
+                            receiptName,
+                            LocalDate.now(),
+                            totalPrice
+                    );
+                    receiptFrame.setVisible(true);
+
+                    resetForm();
+                    if (onPaymentSuccess != null) {
+                        onPaymentSuccess.run();
+                    }
+                }
+
+            } catch (IllegalArgumentException ex) {
+                JOptionPane.showMessageDialog(
+                        getParentComponent(),
+                        ex.getMessage(),
+                        "Validation Error",
+                        JOptionPane.ERROR_MESSAGE
+                );
             }
         });
     }
 
-    private void setupPaymentIcons() {
-        ImageIcon visaIcon = loadPackageIcon("visa.png", 48, 28);
-        if (visaIcon != null && VISAButton != null) {
-            VISAButton.setIcon(visaIcon);
-        }
-
-        ImageIcon mastercardIcon = loadPackageIcon("mastercard.jpg", 48, 28);
-        if (mastercardIcon != null && mastercardButton != null) {
-            mastercardButton.setIcon(mastercardIcon);
-        }
-
-    }
-
+    // ===== THEME AND PAYMENT-METHOD SCROLLING =====
     private void applyDarkTheme() {
         applyComponentTheme(pnlMAIN);
         pnlMAIN.setBackground(BACKGROUND);
@@ -301,6 +306,134 @@ public class Payment_Details extends JPanel {
         processPaymentButton.setFont(new Font("Segoe UI", Font.BOLD, 14));
     }
 
+    private static void setupPaymentMethodScrolling(JScrollPane scrollPane) {
+        scrollPane.setWheelScrollingEnabled(true);
+        JScrollBar verticalScrollBar = scrollPane.getVerticalScrollBar();
+        verticalScrollBar.setUnitIncrement(18);
+        verticalScrollBar.setBlockIncrement(96);
+    }
+
+    // ===== NAVIGATION AND CHECKOUT HEADER =====
+    private void setupCheckoutHeader() {
+        brandStripPanel.setBackground(new Color(20, 86, 155));
+        brandStripPanel.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, ACCENT_BLUE));
+
+        URL logoUrl = getClass().getResource("/reservation/Receipt/Logo.png");
+        if (logoUrl == null) {
+            throw new IllegalStateException("Could not find the Tempest logo resource.");
+        }
+        Image logoImage = new ImageIcon(logoUrl).getImage().getScaledInstance(32, 32, Image.SCALE_SMOOTH);
+        brandLogo.setIcon(new ImageIcon(logoImage));
+        brandLogo.setText("");
+        brandLogo.setOpaque(false);
+
+        backButton.setText("\u2190");
+        backButton.setForeground(Color.BLACK);
+        backButton.setFont(new Font("Segoe UI", Font.BOLD, 21));
+        backButton.setToolTipText("Back to Contact Information");
+        backButton.setFocusPainted(false);
+        backButton.setContentAreaFilled(false);
+        backButton.setOpaque(false);
+        backButton.setBorder(BorderFactory.createEmptyBorder(0, 4, 0, 4));
+        backButton.setEnabled(onBack != null);
+        backButton.addActionListener(event -> {
+            if (onBack != null) {
+                onBack.run();
+            }
+        });
+
+        homeButton.setForeground(Color.BLACK);
+        homeButton.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        homeButton.setToolTipText("Return to room selection");
+        homeButton.setFocusPainted(false);
+        homeButton.setContentAreaFilled(false);
+        homeButton.setOpaque(false);
+        homeButton.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
+        homeButton.setEnabled(onHome != null);
+        homeButton.addActionListener(event -> {
+            if (onHome != null) {
+                onHome.run();
+            }
+        });
+
+        paymentSectionDivider.setOpaque(true);
+        paymentSectionDivider.setForeground(ACCENT_BLUE);
+        paymentSectionDivider.setBackground(ACCENT_BLUE);
+        paymentSectionDivider.setBorder(BorderFactory.createMatteBorder(1, 0, 1, 0, ACCENT_BLUE));
+
+        paymentDetailsLabel.setText("PAYMENT DETAILS");
+        paymentDetailsLabel.setForeground(ACCENT_BLUE);
+        paymentDetailsLabel.setFont(new Font("Segoe UI", Font.BOLD, 15));
+
+        brandIdentityPanel.setOpaque(false);
+        paymentSecurityNotePanel.setOpaque(false);
+        paymentSecurityEncryptedText.setForeground(HINT_GRAY);
+        paymentSecurityEncryptedText.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        paymentSecurityStorageText.setForeground(HINT_GRAY);
+        paymentSecurityStorageText.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+
+        checkoutLabel.setForeground(Color.WHITE);
+        checkoutLabel.setFont(new Font("Segoe UI", Font.BOLD, 22));
+        checkoutLabel.setHorizontalAlignment(SwingConstants.CENTER);
+        checkoutLabel.setOpaque(false);
+        applyCheckoutBannerBackground(checkoutBannerPanel);
+    }
+
+    // ===== CHECKOUT BANNER BACKGROUND =====
+    private static void applyCheckoutBannerBackground(JPanel bannerPanel) {
+        URL imageUrl = Payment_Details.class.getResource("checkout-banner.png");
+        if (imageUrl == null) {
+            throw new IllegalStateException("Could not find the checkout banner image.");
+        }
+
+        BufferedImage bannerImage;
+        try {
+            bannerImage = ImageIO.read(imageUrl);
+        } catch (IOException ex) {
+            throw new IllegalStateException("Could not load the checkout banner image.", ex);
+        }
+        if (bannerImage == null) {
+            throw new IllegalStateException("Checkout banner is not a supported image.");
+        }
+
+        bannerPanel.setOpaque(true);
+        bannerPanel.setUI(new PanelUI() {
+            @Override
+            public void paint(Graphics graphics, JComponent component) {
+                int width = component.getWidth();
+                int height = component.getHeight();
+                if (width <= 0 || height <= 0) {
+                    return;
+                }
+
+                double scale = Math.max(
+                        width / (double) bannerImage.getWidth(),
+                        height / (double) bannerImage.getHeight()
+                );
+                int imageWidth = (int) Math.ceil(bannerImage.getWidth() * scale);
+                int imageHeight = (int) Math.ceil(bannerImage.getHeight() * scale);
+
+                Graphics2D g2 = (Graphics2D) graphics.create();
+                g2.setClip(0, 0, width, height);
+                g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                g2.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+                g2.drawImage(
+                        bannerImage,
+                        (width - imageWidth) / 2,
+                        (height - imageHeight) / 2,
+                        imageWidth,
+                        imageHeight,
+                        null
+                );
+                g2.setComposite(AlphaComposite.SrcOver.derive(0.30f));
+                g2.setColor(Color.BLACK);
+                g2.fillRect(0, 0, width, height);
+                g2.dispose();
+            }
+        });
+    }
+
+    // ===== FORM COMPONENT STYLING =====
     private void applyComponentTheme(Component component) {
         if (component instanceof JPanel) {
             component.setBackground(PANEL_BACKGROUND);
@@ -349,9 +482,13 @@ public class Payment_Details extends JPanel {
         ));
     }
 
+    // ===== PAYMENT-METHOD SELECTION STATE =====
     private void setPaymentMethodButtonState(JButton selectedButton) {
         setPaymentMethodButtonState(VISAButton, selectedButton == VISAButton);
         setPaymentMethodButtonState(mastercardButton, selectedButton == mastercardButton);
+        setPaymentMethodButtonState(AmericanExpressButton, selectedButton == AmericanExpressButton);
+        setPaymentMethodButtonState(UnionPayButton, selectedButton == UnionPayButton);
+        setPaymentMethodButtonState(JCBbutton, selectedButton == JCBbutton);
     }
 
     private void setPaymentMethodButtonState(JButton button, boolean selected) {
@@ -363,17 +500,7 @@ public class Payment_Details extends JPanel {
         ));
     }
 
-    private ImageIcon loadPackageIcon(String fileName, int width, int height) {
-        URL resourceUrl = getClass().getResource(fileName);
-        if (resourceUrl == null) {
-            System.err.println("Could not find image in Payment_Details package: " + fileName);
-            return null;
-        }
-        ImageIcon icon = new ImageIcon(resourceUrl);
-        Image scaledImage = icon.getImage().getScaledInstance(width, height, Image.SCALE_SMOOTH);
-        return new ImageIcon(scaledImage);
-    }
-
+    // ===== ROOT PANEL AND PRICE ACCESS =====
     public JPanel getRootPanel() {
         return centeredRootPanel;
     }
@@ -381,40 +508,30 @@ public class Payment_Details extends JPanel {
     private static JPanel createCenteredRootPanel(JPanel form) {
         form.setPreferredSize(new Dimension(PAYMENT_PANEL_SIZE));
         form.setMinimumSize(new Dimension(PAYMENT_PANEL_SIZE));
-        form.setMaximumSize(new Dimension(PAYMENT_PANEL_SIZE));
+        form.setMaximumSize(new Dimension(Integer.MAX_VALUE, PAYMENT_PANEL_SIZE.height));
 
         JPanel container = new JPanel(new GridBagLayout());
         container.setBackground(BACKGROUND);
-        container.add(form, new GridBagConstraints());
+        GridBagConstraints constraints = new GridBagConstraints();
+        constraints.weightx = 1.0;
+        constraints.anchor = GridBagConstraints.CENTER;
+        constraints.fill = GridBagConstraints.HORIZONTAL;
+        container.add(form, constraints);
         return container;
     }
 
     public void setTotalPrice(double totalPrice) {
         this.totalPrice = totalPrice;
         if (jlPrice != null) {
-            jlPrice.setText(String.format("%.2f", totalPrice));
+            jlPrice.setText(String.format("$%.2f", totalPrice));
         }
-    }
-
-    public void setGuestInfo(String fullName, String phoneNum, String emailAdd) {
-        this.guestName = fullName != null ? fullName : "";
-        this.guestPhone = phoneNum != null ? phoneNum : "";
-        this.guestEmail = emailAdd != null ? emailAdd : "";
-    }
-
-    public void setStayDates(LocalDate checkInDate, LocalDate checkOutDate) {
-        this.checkInDate = checkInDate;
-        this.checkOutDate = checkOutDate;
-    }
-
-    public void setSelectedRoomType(String selectedRoomType) {
-        this.selectedRoomType = selectedRoomType != null ? selectedRoomType : "";
     }
 
     private Component getParentComponent() {
         return SwingUtilities.getWindowAncestor(pnlMAIN);
     }
 
+    // ===== FOR THE CARDS: INPUT, VALIDATION, AND MASKING =====
     private void resetForm() {
         selectedPaymentMethod = null;
         setPaymentMethodButtonState(null);
@@ -612,6 +729,7 @@ public class Payment_Details extends JPanel {
         return value;
     }
 
+    // ===== VALIDATION FEEDBACK =====
     private void showErrorLabel(JLabel label, JTextField field, String message) {
         if (field != null) field.setBorder(BorderFactory.createLineBorder(ERROR_RED, 2));
         if (label != null) {
@@ -651,7 +769,7 @@ public class Payment_Details extends JPanel {
         hideErrorLabel(CVVHolderError1, textField4);
     }
 
-
+    // ===== STANDALONE PREVIEW =====
     public static void main(String[] args) {
         SwingUtilities.invokeLater(Payment_Details::new);
     }
