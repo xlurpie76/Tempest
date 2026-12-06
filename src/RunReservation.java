@@ -4,8 +4,8 @@ import reservation.contact.ContactInfoForm;
 import reservation.payment_details.Payment_Details;
 import reservation.payment_details.ReservationDetails;
 import reservation.room.RoomListPanel;
-import reservation.shared.FooterDecorator;
-import reservation.shared.TopNavigationBar;
+import reservation.shared_designcomponents.FooterDecorator;
+import reservation.shared_designcomponents.TopNavigationBar;
 
 import javax.swing.*;
 import java.awt.*;
