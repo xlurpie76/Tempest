@@ -65,15 +65,117 @@ public class Receipt_UI extends JFrame {
     // ===== RECEIPT WINDOW SETUP =====
     public Receipt_UI() {
         setTitle("Hotel Receipt");
-        if (pnlMain != null) {
-            setContentPane(pnlMain);
+        // IntelliJ's form compiler binds these fields; Maven javac does not.
+        if (pnlMain == null) {
+            initializeFormComponents();
         }
+        setContentPane(pnlMain);
         initPricingTable();
         applyReceiptTheme();
         downloadReceiptButton.addActionListener(event -> chooseReceiptSavePath());
         setSize(600, 560);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+    }
+
+    private void initializeFormComponents() {
+        pnlMain = new JPanel(new BorderLayout());
+        pnlMain.setBackground(BACKGROUND);
+        pnlMain.setPreferredSize(new Dimension(600, 560));
+
+        Wholepnl = new JPanel(new GridBagLayout());
+        Wholepnl.setBackground(PANEL_BACKGROUND);
+        pnlMain.add(Wholepnl, BorderLayout.CENTER);
+
+        Hrpnl = new JPanel(new BorderLayout(12, 0));
+        Hrpnl.setOpaque(false);
+        JLabel logo = new JLabel();
+        URL logoUrl = Receipt_UI.class.getResource("/reservation/Receipt/Logo.png");
+        if (logoUrl == null) {
+            throw new IllegalStateException("Could not find the Tempest logo resource.");
+        }
+        Image logoImage = new ImageIcon(logoUrl).getImage()
+                .getScaledInstance(48, 48, Image.SCALE_SMOOTH);
+        logo.setIcon(new ImageIcon(logoImage));
+        HRlabel = new JLabel("HOTEL RECEIPT", SwingConstants.CENTER);
+        Hrpnl.add(logo, BorderLayout.WEST);
+        Hrpnl.add(HRlabel, BorderLayout.CENTER);
+
+        JColorBg1 = new JPanel();
+        JColorBg1.setPreferredSize(new Dimension(1, 3));
+        billToLabel = new JLabel("BILL TO");
+
+        Namejbl = new JLabel("Name");
+        contactjbl = new JLabel("Contact no.");
+        cInjlb = new JLabel("Check In");
+        rdjbl = new JLabel("Receipt Date");
+        emjbl = new JLabel("Email");
+        cOjbl = new JLabel("Check out");
+
+        nmplder = new JLabel("Placeholder");
+        contactplder = new JLabel("Placeholder");
+        Emlplder = new JLabel("Placeholder");
+        rdplder = new JLabel("Placeholder");
+        chkinplder = new JLabel("Placeholder");
+        cOplder = new JLabel("Placeholder");
+        addressjbl = new JLabel("Address");
+        addressplder = new JLabel("Placeholder");
+
+        PricingTable = new JTable();
+        PricingTable.setAutoCreateRowSorter(true);
+        pricingPane = new JScrollPane(
+                PricingTable,
+                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED
+        );
+        pricingPane.setPreferredSize(new Dimension(1, 120));
+
+        downloadReceiptButton = new JButton("Download Receipt");
+        JPanel downloadButtonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
+        downloadButtonPanel.setOpaque(false);
+        downloadButtonPanel.add(downloadReceiptButton);
+
+        addReceiptFormComponent(Hrpnl, 0, 0, 3, 1, 0, GridBagConstraints.HORIZONTAL);
+        addReceiptFormComponent(JColorBg1, 1, 0, 3, 1, 0, GridBagConstraints.HORIZONTAL);
+        addReceiptFormComponent(billToLabel, 2, 0, 3, 1, 0, GridBagConstraints.HORIZONTAL);
+
+        addReceiptFormComponent(Namejbl, 3, 0, 1, 0.5, 0, GridBagConstraints.HORIZONTAL);
+        addReceiptFormComponent(rdjbl, 3, 2, 1, 0.5, 0, GridBagConstraints.HORIZONTAL);
+        addReceiptFormComponent(nmplder, 4, 0, 1, 0.5, 0, GridBagConstraints.HORIZONTAL);
+        addReceiptFormComponent(rdplder, 4, 2, 1, 0.5, 0, GridBagConstraints.HORIZONTAL);
+        addReceiptFormComponent(contactjbl, 5, 0, 1, 0.5, 0, GridBagConstraints.HORIZONTAL);
+        addReceiptFormComponent(cInjlb, 5, 2, 1, 0.5, 0, GridBagConstraints.HORIZONTAL);
+        addReceiptFormComponent(contactplder, 6, 0, 1, 0.5, 0, GridBagConstraints.HORIZONTAL);
+        addReceiptFormComponent(chkinplder, 6, 2, 1, 0.5, 0, GridBagConstraints.HORIZONTAL);
+        addReceiptFormComponent(emjbl, 7, 0, 1, 0.5, 0, GridBagConstraints.HORIZONTAL);
+        addReceiptFormComponent(cOjbl, 7, 2, 1, 0.5, 0, GridBagConstraints.HORIZONTAL);
+        addReceiptFormComponent(Emlplder, 8, 0, 1, 0.5, 0, GridBagConstraints.HORIZONTAL);
+        addReceiptFormComponent(cOplder, 8, 2, 1, 0.5, 0, GridBagConstraints.HORIZONTAL);
+        addReceiptFormComponent(addressjbl, 9, 0, 3, 1, 0, GridBagConstraints.HORIZONTAL);
+        addReceiptFormComponent(addressplder, 10, 0, 3, 1, 0, GridBagConstraints.HORIZONTAL);
+        addReceiptFormComponent(pricingPane, 11, 0, 3, 1, 1, GridBagConstraints.BOTH);
+        addReceiptFormComponent(downloadButtonPanel, 12, 0, 3, 1, 0, GridBagConstraints.HORIZONTAL);
+    }
+
+    private void addReceiptFormComponent(
+            Component component,
+            int row,
+            int column,
+            int columnSpan,
+            double weightX,
+            double weightY,
+            int fill
+    ) {
+        GridBagConstraints constraints = new GridBagConstraints();
+        constraints.gridx = column;
+        constraints.gridy = row;
+        constraints.gridwidth = columnSpan;
+        constraints.weightx = weightX;
+        constraints.weighty = weightY;
+        constraints.fill = fill;
+        constraints.anchor = GridBagConstraints.WEST;
+        constraints.insets = new Insets(row < 2 ? 0 : 4, 8, 4, 8);
+        Wholepnl.add(component, constraints);
     }
 
     // ===== GUEST AND RESERVATION DETAILS =====
