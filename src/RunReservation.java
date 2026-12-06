@@ -19,7 +19,7 @@ public class RunReservation {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             mainFrame = new JFrame("Tempest Hotel");
-            mainFrame.setSize(1100, 660);
+            mainFrame.setSize(1100, 550);
             mainFrame.setLocationRelativeTo(null);
             mainFrame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
@@ -37,9 +37,13 @@ public class RunReservation {
             updateTotal.run();
 
             JPanel calendarPnl = roomList.getCalendarPnl();
+            calendarPnl.setOpaque(true);
+            calendarPnl.setBackground(Color.decode("#484c50"));
             calendarPnl.setLayout(new BorderLayout());
             calendarPnl.add(calendar.getRootPanel(), BorderLayout.CENTER);
             JPanel roomAndCalendarPanel = new JPanel(new BorderLayout(12, 0));
+            roomAndCalendarPanel.setOpaque(true);
+            roomAndCalendarPanel.setBackground(Color.decode("#343739"));
             roomAndCalendarPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
             roomAndCalendarPanel.add(roomList.getRootPanel(), BorderLayout.CENTER);
 
