@@ -1,5 +1,5 @@
 import reservation.calendar.Calendar;
-import reservation.about.AboutUs;
+import reservation.about_usPage.AboutUs;
 import reservation.contact.ContactInfoForm;
 import reservation.payment_details.Payment_Details;
 import reservation.payment_details.ReservationDetails;
