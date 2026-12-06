@@ -1,6 +1,8 @@
 package reservation.payment_details;
 
 import reservation.Receipt.*;
+import reservation.shared_designcomponents.FooterDecorator;
+import reservation.shared_designcomponents.TopNavigationBar;
 
 import javax.imageio.*;
 import javax.swing.*;
@@ -18,13 +20,13 @@ import java.util.Objects;
 public class Payment_Details extends JPanel {
     // ===== FORM AND NAVIGATION BINDINGS =====
     private JPanel pnlMAIN;
-    private final JPanel centeredRootPanel;
+    private final JPanel paymentContentPanel;
+    private final JPanel rootPanel;
     private JPanel brandStripPanel;
     private JPanel brandIdentityPanel;
-    private JPanel brandRightSpacer;
     private JButton backButton;
-    private JButton homeButton;
     private JLabel brandLogo;
+    private TopNavigationBar topNavigationBar;
     private JPanel checkoutBannerPanel;
     private JLabel checkoutLabel;
     private JSeparator paymentSectionDivider;
@@ -66,6 +68,7 @@ public class Payment_Details extends JPanel {
     private final Runnable onPaymentSuccess;
     private final Runnable onBack;
     private final Runnable onHome;
+    private final Runnable onAbout;
 
     private final ReservationDetails reservationDetails;
 
@@ -94,7 +97,7 @@ public class Payment_Details extends JPanel {
     public Payment_Details() {
         this(null, null, null);
         JFrame frame = new JFrame("CHECKOUT");
-        frame.setContentPane(getRootPanel());
+        frame.setContentPane(new FooterDecorator(getRootPanel()));
         Rectangle usableBounds = GraphicsEnvironment.getLocalGraphicsEnvironment()
                 .getMaximumWindowBounds();
         Dimension preferredSize = getRootPanel().getPreferredSize();
@@ -116,17 +119,42 @@ public class Payment_Details extends JPanel {
             Runnable onBack,
             Runnable onHome
     ) {
+        this(reservationDetails, onPaymentSuccess, onBack, onHome, null);
+    }
+
+    public Payment_Details(
+            ReservationDetails reservationDetails,
+            Runnable onPaymentSuccess,
+            Runnable onBack,
+            Runnable onHome,
+            Runnable onAbout
+    ) {
         this.reservationDetails = Objects.requireNonNull(reservationDetails, "reservationDetails");
         this.onPaymentSuccess = onPaymentSuccess;
         this.onBack = onBack;
         this.onHome = onHome;
+        this.onAbout = onAbout;
         // IntelliJ's form compiler binds these fields; Maven javac does not.
         if (pnlMAIN == null) {
             initializeFormComponents();
         }
         applyDarkTheme();
         setupCheckoutHeader();
-        centeredRootPanel = createCenteredRootPanel(pnlMAIN);
+        Container paymentHeader = brandStripPanel.getParent();
+        if (paymentHeader == null) {
+            throw new IllegalStateException("Payment header is not attached to its form.");
+        }
+        paymentHeader.remove(brandStripPanel);
+        paymentHeader.revalidate();
+        paymentHeader.repaint();
+
+        paymentContentPanel = createCenteredRootPanel(pnlMAIN);
+        rootPanel = new JPanel(new BorderLayout());
+        rootPanel.add(topNavigationBar, BorderLayout.NORTH);
+        rootPanel.add(paymentContentPanel, BorderLayout.CENTER);
+        rootPanel.setPreferredSize(new Dimension(
+                1100, PAYMENT_PANEL_SIZE.height + topNavigationBar.getPreferredSize().height
+        ));
 
         TitledBorder cdetailsBorder = BorderFactory.createTitledBorder(
                 BorderFactory.createLineBorder(NORMAL_BORDER_COLOR, 1),
@@ -322,13 +350,6 @@ public class Payment_Details extends JPanel {
         brandLogo = new JLabel();
         brandIdentityPanel.add(backButton);
         brandIdentityPanel.add(brandLogo);
-        brandStripPanel.add(brandIdentityPanel, BorderLayout.WEST);
-        homeButton = new JButton("Home");
-        brandStripPanel.add(homeButton, BorderLayout.CENTER);
-        brandRightSpacer = new JPanel();
-        brandRightSpacer.setOpaque(false);
-        brandRightSpacer.setPreferredSize(new Dimension(80, 1));
-        brandStripPanel.add(brandRightSpacer, BorderLayout.EAST);
 
         checkoutBannerPanel = new JPanel(new BorderLayout());
         checkoutBannerPanel.setPreferredSize(new Dimension(PAYMENT_PANEL_SIZE.width, 56));
@@ -529,46 +550,40 @@ public class Payment_Details extends JPanel {
     // ===== NAVIGATION AND CHECKOUT HEADER =====
     private void setupCheckoutHeader() {
         brandStripPanel.setBackground(new Color(20, 86, 155));
-        brandStripPanel.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, ACCENT_BLUE));
-        if (brandRightSpacer != null) {
-            brandRightSpacer.setBackground(brandStripPanel.getBackground());
-        }
+        brandStripPanel.setBorder(BorderFactory.createEmptyBorder());
+        brandStripPanel.setLayout(new BorderLayout());
+        brandStripPanel.removeAll();
+        topNavigationBar = new TopNavigationBar(
+                onHome, onAbout, TopNavigationBar.ActivePage.NONE, onBack, brandIdentityPanel
+        );
+        brandStripPanel.setPreferredSize(new Dimension(PAYMENT_PANEL_SIZE.width, 44));
+        brandStripPanel.setMinimumSize(new Dimension(0, 44));
+        brandStripPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
 
         URL logoUrl = getClass().getResource("/reservation/Receipt/Logo.png");
         if (logoUrl == null) {
             throw new IllegalStateException("Could not find the Tempest logo resource.");
         }
-        Image logoImage = new ImageIcon(logoUrl).getImage().getScaledInstance(32, 32, Image.SCALE_SMOOTH);
+        Image logoImage = new ImageIcon(logoUrl).getImage().getScaledInstance(22, 22, Image.SCALE_SMOOTH);
         brandLogo.setIcon(new ImageIcon(logoImage));
         brandLogo.setText("");
         brandLogo.setOpaque(false);
+        brandLogo.setPreferredSize(new Dimension(22, 22));
+        brandLogo.getAccessibleContext().setAccessibleName("Tempest Hotel");
 
         backButton.setText("\u2190");
-        backButton.setForeground(Color.BLACK);
-        backButton.setFont(new Font("Segoe UI", Font.BOLD, 21));
+        backButton.setForeground(Color.WHITE);
+        backButton.setFont(new Font("Segoe UI", Font.BOLD, 19));
         backButton.setToolTipText("Back to Contact Information");
         backButton.setFocusPainted(false);
         backButton.setContentAreaFilled(false);
         backButton.setOpaque(false);
-        backButton.setBorder(BorderFactory.createEmptyBorder(0, 4, 0, 4));
+        backButton.setBorder(BorderFactory.createEmptyBorder(3, 3, 3, 3));
+        backButton.setPreferredSize(new Dimension(24, 28));
         backButton.setEnabled(onBack != null);
         backButton.addActionListener(event -> {
             if (onBack != null) {
                 onBack.run();
-            }
-        });
-
-        homeButton.setForeground(Color.BLACK);
-        homeButton.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        homeButton.setToolTipText("Return to room selection");
-        homeButton.setFocusPainted(false);
-        homeButton.setContentAreaFilled(false);
-        homeButton.setOpaque(false);
-        homeButton.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
-        homeButton.setEnabled(onHome != null);
-        homeButton.addActionListener(event -> {
-            if (onHome != null) {
-                onHome.run();
             }
         });
 
@@ -718,13 +733,13 @@ public class Payment_Details extends JPanel {
 
     // ===== ROOT PANEL AND PRICE ACCESS =====
     public JPanel getRootPanel() {
-        return centeredRootPanel;
+        return rootPanel;
     }
 
     private static JPanel createCenteredRootPanel(JPanel form) {
         form.setPreferredSize(new Dimension(PAYMENT_PANEL_SIZE));
         form.setMinimumSize(new Dimension(PAYMENT_PANEL_SIZE));
-        form.setMaximumSize(new Dimension(Integer.MAX_VALUE, PAYMENT_PANEL_SIZE.height));
+        form.setMaximumSize(new Dimension(PAYMENT_PANEL_SIZE.width, PAYMENT_PANEL_SIZE.height));
 
         JPanel container = new JPanel(new BorderLayout());
         container.setBackground(BACKGROUND);

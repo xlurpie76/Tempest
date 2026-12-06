@@ -1,6 +1,7 @@
 package reservation.Receipt;
 
 import reservation.payment_details.ReservationDetails;
+import reservation.shared_designcomponents.FooterDecorator;
 
 import javax.swing.*;
 import javax.swing.filechooser.FileNameExtensionFilter;
@@ -30,6 +31,7 @@ public class Receipt_UI extends JFrame {
     private static final Color TABLE_GRID_COLOR = new Color(65, 83, 106);
     private static final Color TEXT_PRIMARY = new Color(230, 237, 243);
     private static final Color TEXT_SECONDARY = new Color(139, 148, 158);
+    private static final int PRICING_PANE_HEIGHT = 120;
 
     // ===== FORM BINDINGS =====
     private JPanel pnlMain;
@@ -69,7 +71,19 @@ public class Receipt_UI extends JFrame {
         if (pnlMain == null) {
             initializeFormComponents();
         }
-        setContentPane(pnlMain);
+        JScrollPane receiptScrollPane = new JScrollPane(
+                pnlMain,
+                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER
+        );
+        receiptScrollPane.setWheelScrollingEnabled(true);
+        receiptScrollPane.setBorder(BorderFactory.createEmptyBorder());
+        receiptScrollPane.setBackground(BACKGROUND);
+        receiptScrollPane.getViewport().setBackground(BACKGROUND);
+        receiptScrollPane.getViewport().setScrollMode(JViewport.BLIT_SCROLL_MODE);
+        receiptScrollPane.getVerticalScrollBar().setUnitIncrement(24);
+        receiptScrollPane.getVerticalScrollBar().setBlockIncrement(120);
+        setContentPane(new FooterDecorator(receiptScrollPane));
         initPricingTable();
         applyReceiptTheme();
         downloadReceiptButton.addActionListener(event -> chooseReceiptSavePath());
@@ -135,7 +149,7 @@ public class Receipt_UI extends JFrame {
                 JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
                 JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED
         );
-        pricingPane.setPreferredSize(new Dimension(1, 120));
+        pricingPane.setPreferredSize(new Dimension(1, PRICING_PANE_HEIGHT));
 
         downloadReceiptButton = new JButton("Download Receipt");
         JPanel downloadButtonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
@@ -160,8 +174,15 @@ public class Receipt_UI extends JFrame {
         addReceiptFormComponent(cOplder, 8, 2, 1, 0.5, 0, GridBagConstraints.HORIZONTAL);
         addReceiptFormComponent(addressjbl, 9, 0, 3, 1, 0, GridBagConstraints.HORIZONTAL);
         addReceiptFormComponent(addressplder, 10, 0, 3, 1, 0, GridBagConstraints.HORIZONTAL);
-        addReceiptFormComponent(pricingPane, 11, 0, 3, 1, 1, GridBagConstraints.BOTH);
+        addReceiptFormComponent(
+                pricingPane, 11, 0, 3, 1, 0, GridBagConstraints.HORIZONTAL
+        );
         addReceiptFormComponent(downloadButtonPanel, 12, 0, 3, 1, 0, GridBagConstraints.HORIZONTAL);
+        JPanel bottomSpacer = new JPanel();
+        bottomSpacer.setOpaque(false);
+        addReceiptFormComponent(
+                bottomSpacer, 13, 0, 3, 1, 1, GridBagConstraints.VERTICAL
+        );
     }
 
     private void addReceiptFormComponent(
@@ -632,6 +653,10 @@ public class Receipt_UI extends JFrame {
                     .setCellRenderer(createPricingCellRenderer(alignment));
         }
 
+        Dimension paneSize = pricingPane.getPreferredSize();
+        pricingPane.setPreferredSize(new Dimension(
+                Math.max(1, paneSize.width), PRICING_PANE_HEIGHT
+        ));
         pricingPane.setBorder(BorderFactory.createLineBorder(BORDER_COLOR));
         pricingPane.getViewport().setBackground(INPUT_BACKGROUND);
     }
