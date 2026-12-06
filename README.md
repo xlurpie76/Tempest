@@ -5,10 +5,10 @@ A reservation reservation system that allows guests to browse available rooms, s
 ## Tempest Hotel Reservation System
 
 ## Requirements upon opening project on a new window :
-- > Click yes to the Add Maven pop-up, if press skipped, that's okay.
-- > Check the root folder ( the files beneath the src folder ), right click
-    pom_xml, and check the bottom option, there will be a a Maven option or 
-    Add as Maven Project ( if you skipped step1).
+- > Click yes to the Add Maven pop-up, if you press skipped, that's okay.
+- > Check the root folder ( for the files beneath the src folder ), right click
+    pom_xml, and check the bottom option, there will be a Maven option or 
+    Add as Maven Project ( if you skipped step1 ).
 - > If there is Maven Option, click it and press sync, top option. Add as  
     Maven Project will automatically sync.
 
