@@ -9,7 +9,8 @@ import java.util.function.Consumer;
 public class RoomListPanel {
     private static final Color BG_CHARCOAL = Color.decode("#343739");
     private static final Color CALENDAR_BG = Color.decode("#484c50");
-    private static final Color MIST_BORDER = Color.decode("#cdd5d7");
+    private static final Color ROOM_CARD_BACKGROUND = new Color(220, 239, 250);
+    private static final Color ROOM_CARD_BORDER = new Color(144, 185, 210);
     private static final Color NAVY_ACCENT = Color.decode("#003d7f");
     private static final Color SKY_ACCENT = Color.decode("#96c6fa");
     private static final Color WHITE_SURFACE = Color.decode("#ffffff");
@@ -56,6 +57,9 @@ public class RoomListPanel {
         roomScrollPane.setHorizontalScrollBarPolicy(
                 JScrollPane.HORIZONTAL_SCROLLBAR_NEVER
         );
+        roomScrollPane.getVerticalScrollBar().setUnitIncrement(44);
+        roomScrollPane.getVerticalScrollBar().setBlockIncrement(176);
+        roomScrollPane.getViewport().setScrollMode(JViewport.BLIT_SCROLL_MODE);
 
         // Load and display rooms
         loadRooms();
@@ -262,26 +266,42 @@ public class RoomListPanel {
         // Main card
         JPanel card = new JPanel(new BorderLayout(10, 10));
         card.setOpaque(true);
-        card.setBackground(WHITE_SURFACE);
+        card.setBackground(ROOM_CARD_BACKGROUND);
         card.setBorder(
                 BorderFactory.createCompoundBorder(
-                        BorderFactory.createLineBorder(MIST_BORDER, 1),
+                        BorderFactory.createLineBorder(ROOM_CARD_BORDER, 1),
                         BorderFactory.createEmptyBorder(12, 12, 12, 12)
                 )
         );
 
-        // Room name
+        // Room details and gallery
         JLabel nameLabel = new JLabel(room.getName());
-
         nameLabel.setFont(new Font("Segoe UI Black", Font.BOLD, 18));
         nameLabel.setForeground(INK_BLACK);
 
-        card.add(nameLabel, BorderLayout.NORTH);
-
-        // Room information
-        JPanel infoPanel = new JPanel(
-                new GridLayout(1, 4, 10, 0)
+        JLabel ratingBadge = new JLabel(
+                "<html><div style='text-align:right'><b>&#9733; 4.9</b><br>"
+                        + "<span>128 sample reviews &middot; demo</span></div></html>"
         );
+        ratingBadge.setForeground(INK_BLACK);
+        ratingBadge.setHorizontalAlignment(SwingConstants.RIGHT);
+        ratingBadge.setOpaque(true);
+        ratingBadge.setBackground(new Color(239, 247, 255));
+        ratingBadge.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(ROOM_CARD_BORDER),
+                BorderFactory.createEmptyBorder(3, 7, 3, 7)
+        ));
+        ratingBadge.setToolTipText("Illustrative demo values, not verified guest reviews");
+        ratingBadge.getAccessibleContext().setAccessibleName(
+                "Sample rating 4.9; 128 sample reviews; illustrative demo data"
+        );
+
+        JPanel titleRow = new JPanel(new BorderLayout(8, 0));
+        titleRow.setOpaque(false);
+        titleRow.add(nameLabel, BorderLayout.WEST);
+        titleRow.add(ratingBadge, BorderLayout.EAST);
+
+        JPanel infoPanel = new JPanel(new GridLayout(2, 2, 10, 2));
         infoPanel.setOpaque(false);
 
         JLabel bedLabel = new JLabel(room.getBedType());
@@ -294,26 +314,57 @@ public class RoomListPanel {
             infoPanel.add(label);
         }
 
-        // Description
-        JPanel centerPanel = new JPanel(
-                new BorderLayout(5, 10)
-        );
-        centerPanel.setOpaque(false);
+        RoomImageProxy imageProxy = RoomImageProxy.forRoom(room.getName());
+        int detailsWidth = 315;
+        JTextArea description = new JTextArea(room.getDescription());
+        description.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        description.setForeground(INK_BLACK);
+        description.setOpaque(false);
+        description.setEditable(false);
+        description.setFocusable(false);
+        description.setLineWrap(true);
+        description.setWrapStyleWord(true);
+        description.setBorder(BorderFactory.createEmptyBorder());
+        FontMetrics descriptionMetrics = description.getFontMetrics(description.getFont());
+        int descriptionLines = countWrappedLines(room.getDescription(), descriptionMetrics, detailsWidth);
+        int descriptionHeight = Math.max(descriptionMetrics.getHeight(), descriptionLines * descriptionMetrics.getHeight());
+        description.setPreferredSize(new Dimension(detailsWidth, descriptionHeight));
+        description.setMinimumSize(new Dimension(0, descriptionHeight));
+        description.setMaximumSize(new Dimension(Integer.MAX_VALUE, descriptionHeight));
+        titleRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, titleRow.getPreferredSize().height));
+        infoPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, infoPanel.getPreferredSize().height));
 
-        centerPanel.add(infoPanel, BorderLayout.NORTH);
+        JPanel detailsPanel = new JPanel();
+        detailsPanel.setLayout(new BoxLayout(detailsPanel, BoxLayout.Y_AXIS));
+        detailsPanel.setOpaque(false);
+        titleRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+        infoPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        description.setAlignmentX(Component.LEFT_ALIGNMENT);
+        detailsPanel.add(titleRow);
+        detailsPanel.add(Box.createVerticalStrut(3));
+        detailsPanel.add(infoPanel);
+        detailsPanel.add(Box.createVerticalStrut(5));
+        detailsPanel.add(description);
 
-        JLabel descriptionLabel = new JLabel(
-                "<html>" + room.getDescription() + "</html>"
-        );
-        descriptionLabel.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        descriptionLabel.setForeground(INK_BLACK);
+        JPanel extraImages = imageProxy.createThumbnailGallery();
+        extraImages.setAlignmentX(Component.LEFT_ALIGNMENT);
+        if (imageProxy.hasExtraImages()) {
+            extraImages.setMaximumSize(
+                    new Dimension(Integer.MAX_VALUE, extraImages.getPreferredSize().height)
+            );
+            detailsPanel.add(Box.createVerticalStrut(5));
+            detailsPanel.add(extraImages);
+        }
 
-        centerPanel.add(
-                descriptionLabel,
-                BorderLayout.CENTER
-        );
-
-        card.add(centerPanel, BorderLayout.CENTER);
+        JPanel cardContent = new JPanel(new BorderLayout(12, 0));
+        cardContent.setOpaque(false);
+        JButton mainImage = imageProxy.createMainImageButton();
+        JPanel mainImagePanel = new JPanel(new GridBagLayout());
+        mainImagePanel.setOpaque(false);
+        mainImagePanel.add(mainImage, new GridBagConstraints());
+        cardContent.add(mainImagePanel, BorderLayout.WEST);
+        cardContent.add(detailsPanel, BorderLayout.CENTER);
+        card.add(cardContent, BorderLayout.CENTER);
 
         // Availability and button
         JPanel bottomPanel = new JPanel(
@@ -374,22 +425,30 @@ public class RoomListPanel {
 
         card.add(bottomPanel, BorderLayout.SOUTH);
 
-        // Card dimensions
-        card.setPreferredSize(
-                new Dimension(500, 150)
-        );
-
-        card.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 150)
-        );
-
-        card.setMinimumSize(
-                new Dimension(0, 150)
-        );
+        int cardHeight = Math.max(205, detailsPanel.getPreferredSize().height + 78);
+        card.setPreferredSize(new Dimension(500, cardHeight));
+        card.setMaximumSize(new Dimension(Integer.MAX_VALUE, cardHeight));
+        card.setMinimumSize(new Dimension(0, cardHeight));
 
         card.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         return card;
+    }
+
+    private static int countWrappedLines(String text, FontMetrics metrics, int width) {
+        int lines = 1;
+        int lineWidth = 0;
+        for (String word : text.split("\\s+")) {
+            int wordWidth = metrics.stringWidth(word);
+            int separatorWidth = lineWidth == 0 ? 0 : metrics.charWidth(' ');
+            if (lineWidth > 0 && lineWidth + separatorWidth + wordWidth > width) {
+                lines++;
+                lineWidth = wordWidth;
+            } else {
+                lineWidth += separatorWidth + wordWidth;
+            }
+        }
+        return lines;
     }
 
     // Return the main panel
