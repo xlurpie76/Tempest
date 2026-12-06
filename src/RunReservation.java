@@ -1,22 +1,62 @@
 import reservation.calendar.Calendar;
+import reservation.about.AboutUs;
 import reservation.contact.ContactInfoForm;
 import reservation.payment_details.Payment_Details;
 import reservation.payment_details.ReservationDetails;
 import reservation.room.RoomListPanel;
+import reservation.shared.FooterDecorator;
+import reservation.shared.TopNavigationBar;
 
 import javax.swing.*;
 import java.awt.*;
 
 public class RunReservation {
-    private static final Dimension BOOKING_WINDOW_SIZE = new Dimension(1100, 550);
+    private static final Dimension BOOKING_WINDOW_SIZE = new Dimension(1100, 600);
     private static JFrame mainFrame;
+    private static JPanel homePanel;
+    private static JPanel contactPanel;
+    private static JPanel aboutPanel;
+    private static JPanel paymentPanel;
+    private static JPanel currentPanel;
+    private static JPanel returnFromAboutPanel;
 
     public static void showPanel(JPanel panel) {
-        mainFrame.setContentPane(panel);
+        currentPanel = panel;
+        JPanel screen = panel;
+        if (panel != aboutPanel && panel != paymentPanel) {
+            TopNavigationBar.ActivePage activePage = panel == homePanel
+                    ? TopNavigationBar.ActivePage.HOME
+                    : TopNavigationBar.ActivePage.NONE;
+            Runnable backAction = panel == contactPanel ? RunReservation::showHomePanel : null;
+            JPanel navigationShell = new JPanel(new BorderLayout());
+            navigationShell.add(
+                    new TopNavigationBar(
+                            RunReservation::showHomePanel,
+                            RunReservation::openAboutPanel,
+                            activePage,
+                            backAction
+                    ),
+                    BorderLayout.NORTH
+            );
+            navigationShell.add(panel, BorderLayout.CENTER);
+            screen = navigationShell;
+        }
+        mainFrame.setContentPane(new FooterDecorator(screen));
         mainFrame.setSize(BOOKING_WINDOW_SIZE);
         mainFrame.setLocationRelativeTo(null);
         mainFrame.revalidate();
         mainFrame.repaint();
+    }
+
+    private static void showHomePanel() {
+        showPanel(homePanel);
+    }
+
+    private static void openAboutPanel() {
+        if (currentPanel != aboutPanel) {
+            returnFromAboutPanel = currentPanel;
+        }
+        showPanel(aboutPanel);
     }
 
     private static void showPaymentPanel(JPanel panel) {
@@ -37,7 +77,7 @@ public class RunReservation {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             mainFrame = new JFrame("Tempest Hotel");
-            mainFrame.setSize(1100, 550);
+            mainFrame.setSize(BOOKING_WINDOW_SIZE);
             mainFrame.setLocationRelativeTo(null);
             mainFrame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
@@ -64,6 +104,12 @@ public class RunReservation {
             roomAndCalendarPanel.setBackground(Color.decode("#343739"));
             roomAndCalendarPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
             roomAndCalendarPanel.add(roomList.getRootPanel(), BorderLayout.CENTER);
+            homePanel = roomAndCalendarPanel;
+            aboutPanel = new AboutUs(
+                    RunReservation::showHomePanel,
+                    () -> showPanel(returnFromAboutPanel != null ? returnFromAboutPanel : homePanel),
+                    RunReservation::openAboutPanel
+            ).getRootPanel();
 
             final ContactInfoForm[] contactRef = new ContactInfoForm[1];
             contactRef[0] = new ContactInfoForm(
@@ -78,16 +124,20 @@ public class RunReservation {
                                 calendar.getStartDate(),
                                 calendar.getEndDate()
                         );
-                        Payment_Details paymentDetails = new Payment_Details(
+                        final Payment_Details[] paymentDetailsRef = new Payment_Details[1];
+                        paymentDetailsRef[0] = new Payment_Details(
                                 reservationDetails,
-                                () -> showPanel(roomAndCalendarPanel),
+                                () -> showHomePanel(),
                                 () -> showPanel(contactRef[0].getRootPanel()),
-                                () -> showPanel(roomAndCalendarPanel)
+                                RunReservation::showHomePanel,
+                                RunReservation::openAboutPanel
                         );
-                        paymentDetails.setTotalPrice(calendar.getTotalPrice());
-                        showPaymentPanel(paymentDetails.getRootPanel());
+                        paymentPanel = paymentDetailsRef[0].getRootPanel();
+                        paymentDetailsRef[0].setTotalPrice(calendar.getTotalPrice());
+                        showPaymentPanel(paymentDetailsRef[0].getRootPanel());
                     }
             );
+            contactPanel = contactRef[0].getRootPanel();
 
             roomList.setOnRoomSelected(room -> {
                 calendar.setBasePrice(room.getPricePerNight());
@@ -96,7 +146,7 @@ public class RunReservation {
 
             roomList.setOnBookClicked(() -> showPanel(contactRef[0].getRootPanel()));
 
-            mainFrame.setContentPane(roomAndCalendarPanel);
+            showPanel(roomAndCalendarPanel);
             mainFrame.setVisible(true);
         });
     }
