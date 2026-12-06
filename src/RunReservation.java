@@ -8,10 +8,28 @@ import javax.swing.*;
 import java.awt.*;
 
 public class RunReservation {
+    private static final Dimension BOOKING_WINDOW_SIZE = new Dimension(1100, 550);
     private static JFrame mainFrame;
 
     public static void showPanel(JPanel panel) {
         mainFrame.setContentPane(panel);
+        mainFrame.setSize(BOOKING_WINDOW_SIZE);
+        mainFrame.setLocationRelativeTo(null);
+        mainFrame.revalidate();
+        mainFrame.repaint();
+    }
+
+    private static void showPaymentPanel(JPanel panel) {
+        showPanel(panel);
+
+        Rectangle usableBounds = GraphicsEnvironment.getLocalGraphicsEnvironment()
+                .getMaximumWindowBounds();
+        int width = Math.min(BOOKING_WINDOW_SIZE.width, usableBounds.width);
+        int preferredHeight = panel.getPreferredSize().height + 40;
+        int height = Math.min(Math.max(BOOKING_WINDOW_SIZE.height, preferredHeight), usableBounds.height);
+
+        mainFrame.setSize(width, height);
+        mainFrame.setLocationRelativeTo(null);
         mainFrame.revalidate();
         mainFrame.repaint();
     }
@@ -67,7 +85,7 @@ public class RunReservation {
                                 () -> showPanel(roomAndCalendarPanel)
                         );
                         paymentDetails.setTotalPrice(calendar.getTotalPrice());
-                        showPanel(paymentDetails.getRootPanel());
+                        showPaymentPanel(paymentDetails.getRootPanel());
                     }
             );
 
