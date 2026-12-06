@@ -1,4 +1,4 @@
-package reservation.shared;
+package reservation.shared_designcomponents;
 
 import javax.swing.*;
 import javax.swing.border.Border;

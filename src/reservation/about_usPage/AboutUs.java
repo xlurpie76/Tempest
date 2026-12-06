@@ -1,8 +1,8 @@
-package reservation.about;
+package reservation.about_usPage;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import reservation.shared.TopNavigationBar;
+import reservation.shared_designcomponents.TopNavigationBar;
 import java.awt.*;
 import java.net.URL;
 
