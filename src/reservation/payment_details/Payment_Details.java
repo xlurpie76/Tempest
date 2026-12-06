@@ -21,6 +21,7 @@ public class Payment_Details extends JPanel {
     private final JPanel centeredRootPanel;
     private JPanel brandStripPanel;
     private JPanel brandIdentityPanel;
+    private JPanel brandRightSpacer;
     private JButton backButton;
     private JButton homeButton;
     private JLabel brandLogo;
@@ -94,7 +95,12 @@ public class Payment_Details extends JPanel {
         this(null, null, null);
         JFrame frame = new JFrame("CHECKOUT");
         frame.setContentPane(getRootPanel());
-        frame.setSize(620, 660);
+        Rectangle usableBounds = GraphicsEnvironment.getLocalGraphicsEnvironment()
+                .getMaximumWindowBounds();
+        Dimension preferredSize = getRootPanel().getPreferredSize();
+        int width = Math.min(preferredSize.width, usableBounds.width);
+        int height = Math.min(preferredSize.height + 40, usableBounds.height);
+        frame.setSize(width, height);
         frame.setLocationRelativeTo(null);
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setVisible(true);
@@ -114,6 +120,10 @@ public class Payment_Details extends JPanel {
         this.onPaymentSuccess = onPaymentSuccess;
         this.onBack = onBack;
         this.onHome = onHome;
+        // IntelliJ's form compiler binds these fields; Maven javac does not.
+        if (pnlMAIN == null) {
+            initializeFormComponents();
+        }
         applyDarkTheme();
         setupCheckoutHeader();
         centeredRootPanel = createCenteredRootPanel(pnlMAIN);
@@ -296,6 +306,212 @@ public class Payment_Details extends JPanel {
         });
     }
 
+    private void initializeFormComponents() {
+        pnlMAIN = new JPanel(new BorderLayout());
+        pnlMAIN.setOpaque(true);
+        pnlMAIN.setBackground(BACKGROUND);
+        pnlMAIN.setBorder(BorderFactory.createEmptyBorder(6, 0, 2, 0));
+        pnlMAIN.setPreferredSize(new Dimension(PAYMENT_PANEL_SIZE));
+        pnlMAIN.setMinimumSize(new Dimension(PAYMENT_PANEL_SIZE));
+        pnlMAIN.setMaximumSize(new Dimension(Integer.MAX_VALUE, PAYMENT_PANEL_SIZE.height));
+
+        brandStripPanel = new JPanel(new BorderLayout());
+        brandStripPanel.setPreferredSize(new Dimension(PAYMENT_PANEL_SIZE.width, 40));
+        brandStripPanel.setMinimumSize(new Dimension(0, 40));
+        brandStripPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+        brandIdentityPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 3));
+        brandIdentityPanel.setOpaque(false);
+        backButton = new JButton("\u2190");
+        brandLogo = new JLabel();
+        brandIdentityPanel.add(backButton);
+        brandIdentityPanel.add(brandLogo);
+        brandStripPanel.add(brandIdentityPanel, BorderLayout.WEST);
+        homeButton = new JButton("Home");
+        brandStripPanel.add(homeButton, BorderLayout.CENTER);
+        brandRightSpacer = new JPanel();
+        brandRightSpacer.setOpaque(false);
+        brandRightSpacer.setPreferredSize(new Dimension(80, 1));
+        brandStripPanel.add(brandRightSpacer, BorderLayout.EAST);
+
+        checkoutBannerPanel = new JPanel(new BorderLayout());
+        checkoutBannerPanel.setPreferredSize(new Dimension(PAYMENT_PANEL_SIZE.width, 56));
+        checkoutBannerPanel.setMinimumSize(new Dimension(0, 56));
+        checkoutBannerPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 56));
+        checkoutLabel = new JLabel("CHECKOUT", SwingConstants.CENTER);
+        checkoutBannerPanel.add(checkoutLabel, BorderLayout.CENTER);
+        paymentSectionDivider = new JSeparator(SwingConstants.HORIZONTAL);
+        paymentSectionDivider.setPreferredSize(new Dimension(PAYMENT_PANEL_SIZE.width, 2));
+        paymentSectionDivider.setMaximumSize(new Dimension(Integer.MAX_VALUE, 2));
+
+        JPanel headerPanel = new JPanel();
+        headerPanel.setLayout(new BoxLayout(headerPanel, BoxLayout.Y_AXIS));
+        headerPanel.setOpaque(false);
+        headerPanel.add(brandStripPanel);
+        headerPanel.add(checkoutBannerPanel);
+        headerPanel.add(paymentSectionDivider);
+        pnlMAIN.add(headerPanel, BorderLayout.NORTH);
+
+        JPanel contentPanel = new JPanel(new BorderLayout(0, 2));
+        contentPanel.setOpaque(false);
+        contentPanel.setBorder(BorderFactory.createEmptyBorder(2, 28, 0, 28));
+        paymentDetailsLabel = new JLabel("PAYMENT DETAILS");
+        paymentSecurityNotePanel = new JPanel();
+        paymentSecurityNotePanel.setLayout(new BoxLayout(paymentSecurityNotePanel, BoxLayout.Y_AXIS));
+        paymentSecurityNotePanel.setOpaque(false);
+        paymentSecurityEncryptedText = new JLabel("All payment is encrypted and secure.");
+        paymentSecurityStorageText = new JLabel("We use reliable encrypted storage to protect your personal data.");
+        paymentSecurityNotePanel.add(paymentSecurityEncryptedText);
+        paymentSecurityNotePanel.add(paymentSecurityStorageText);
+        JPanel paymentIntroPanel = new JPanel(new BorderLayout(0, 2));
+        paymentIntroPanel.setOpaque(false);
+        paymentIntroPanel.add(paymentDetailsLabel, BorderLayout.NORTH);
+        paymentIntroPanel.add(paymentSecurityNotePanel, BorderLayout.CENTER);
+        contentPanel.add(paymentIntroPanel, BorderLayout.NORTH);
+
+        cdetailsPanel = new JPanel(new BorderLayout());
+        cdetailsPanel.setBackground(PANEL_BACKGROUND);
+        cnumPanel = new JPanel(new GridBagLayout());
+        cnumPanel.setBackground(PANEL_BACKGROUND);
+        cnumPanel.setBorder(BorderFactory.createEmptyBorder(6, 12, 6, 12));
+        tfCnumber = new JTextField();
+        tfHolderName = new JTextField();
+        textField3 = new JTextField();
+        textField4 = new JTextField();
+        HolderNameError1 = createPaymentErrorLabel("Please enter the cardholder name.");
+        CdNumError1 = createPaymentErrorLabel("Card Number can't be empty.");
+        ExpiryDateError1 = createPaymentErrorLabel("Expiry Date can't be empty");
+        CVVHolderError1 = createPaymentErrorLabel("CVV/CVC can't be empty");
+
+        addPaymentFieldRow("CardNumber:", tfCnumber, CdNumError1, 0);
+        addPaymentFieldRow("CardHolderName:", tfHolderName, HolderNameError1, 2);
+        addPaymentFieldRow("ExpiryDate:", textField3, ExpiryDateError1, 4);
+        addPaymentFieldRow("CVV:", textField4, CVVHolderError1, 6);
+
+        pymentmethodpnl = new JPanel(new BorderLayout());
+        JPanel paymentMethodList = new JPanel();
+        paymentMethodList.setLayout(new BoxLayout(paymentMethodList, BoxLayout.Y_AXIS));
+        paymentMethodList.setBackground(PANEL_BACKGROUND);
+        VISAButton = createPaymentMethodButton("VISA", "/reservation/payment_details/visa-48x28.png");
+        mastercardButton = createPaymentMethodButton("Mastercard", "/reservation/payment_details/mastercard-48x28.png");
+        AmericanExpressButton = createPaymentMethodButton("American Express", "/reservation/payment_details/american-express.png");
+        UnionPayButton = createPaymentMethodButton("Union Pay", "/reservation/payment_details/unionpay.png");
+        JCBbutton = createPaymentMethodButton("JCB", "/reservation/payment_details/jcb.png");
+        paymentMethodList.add(VISAButton);
+        paymentMethodList.add(mastercardButton);
+        paymentMethodList.add(AmericanExpressButton);
+        paymentMethodList.add(UnionPayButton);
+        paymentMethodList.add(JCBbutton);
+        paymentMethodsScrollPane = new JScrollPane(
+                paymentMethodList,
+                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER
+        );
+        paymentMethodsScrollPane.setPreferredSize(new Dimension(480, 132));
+        pymentmethodpnl.add(paymentMethodsScrollPane, BorderLayout.CENTER);
+        GridBagConstraints methodConstraints = new GridBagConstraints();
+        methodConstraints.gridx = 0;
+        methodConstraints.gridy = 8;
+        methodConstraints.gridwidth = 2;
+        methodConstraints.weightx = 1;
+        methodConstraints.weighty = 1;
+        methodConstraints.fill = GridBagConstraints.BOTH;
+        methodConstraints.insets = new Insets(0, 0, 0, 0);
+        cnumPanel.add(pymentmethodpnl, methodConstraints);
+
+        prcspaymentpnl = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 8));
+        prcspaymentpnl.setOpaque(false);
+        processPaymentButton = new JButton("Process Payment");
+        prcspaymentpnl.add(processPaymentButton);
+        GridBagConstraints paymentButtonConstraints = new GridBagConstraints();
+        paymentButtonConstraints.gridx = 0;
+        paymentButtonConstraints.gridy = 10;
+        paymentButtonConstraints.gridwidth = 2;
+        paymentButtonConstraints.weightx = 1;
+        paymentButtonConstraints.fill = GridBagConstraints.HORIZONTAL;
+        paymentButtonConstraints.insets = new Insets(8, 0, 0, 0);
+        cnumPanel.add(prcspaymentpnl, paymentButtonConstraints);
+
+        JPanel priceSummaryPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 4));
+        priceSummaryPanel.setOpaque(false);
+        priceSummaryPanel.add(new JLabel("Total Price to Pay:"));
+        jlPrice = new JLabel("$0.00");
+        priceSummaryPanel.add(jlPrice);
+        GridBagConstraints priceConstraints = new GridBagConstraints();
+        priceConstraints.gridx = 0;
+        priceConstraints.gridy = 11;
+        priceConstraints.gridwidth = 2;
+        priceConstraints.weightx = 1;
+        priceConstraints.fill = GridBagConstraints.HORIZONTAL;
+        cnumPanel.add(priceSummaryPanel, priceConstraints);
+        cdetailsPanel.add(cnumPanel, BorderLayout.CENTER);
+        contentPanel.add(cdetailsPanel, BorderLayout.CENTER);
+        Dimension contentPreferredSize = contentPanel.getPreferredSize();
+        contentPanel.setPreferredSize(new Dimension(PAYMENT_PANEL_SIZE.width, contentPreferredSize.height));
+        contentPanel.setMaximumSize(new Dimension(PAYMENT_PANEL_SIZE.width, Integer.MAX_VALUE));
+        JPanel centeredContentPanel = new JPanel(new GridBagLayout());
+        centeredContentPanel.setOpaque(false);
+        GridBagConstraints contentConstraints = new GridBagConstraints();
+        contentConstraints.gridx = 0;
+        contentConstraints.gridy = 0;
+        contentConstraints.weightx = 1;
+        contentConstraints.weighty = 1;
+        contentConstraints.anchor = GridBagConstraints.NORTH;
+        contentConstraints.fill = GridBagConstraints.VERTICAL;
+        centeredContentPanel.add(contentPanel, contentConstraints);
+        pnlMAIN.add(centeredContentPanel, BorderLayout.CENTER);
+    }
+
+    private void addPaymentFieldRow(String labelText, JTextField field, JLabel errorLabel, int row) {
+        JLabel label = new JLabel(labelText);
+        label.setPreferredSize(new Dimension(128, 30));
+        GridBagConstraints labelConstraints = new GridBagConstraints();
+        labelConstraints.gridx = 0;
+        labelConstraints.gridy = row;
+        labelConstraints.anchor = GridBagConstraints.LINE_START;
+        labelConstraints.insets = new Insets(1, 0, 1, 12);
+        cnumPanel.add(label, labelConstraints);
+
+        field.setPreferredSize(new Dimension(150, 30));
+        JPanel fieldPanel = new JPanel(new BorderLayout(0, 0));
+        fieldPanel.setBackground(PANEL_BACKGROUND);
+        fieldPanel.add(field, BorderLayout.CENTER);
+        fieldPanel.add(errorLabel, BorderLayout.SOUTH);
+        if (field == tfHolderName) {
+            CdHolderNamePnl = fieldPanel;
+        } else if (field == textField3) {
+            expdatePanel = fieldPanel;
+        } else if (field == textField4) {
+            cvvpanel = fieldPanel;
+        }
+        GridBagConstraints fieldConstraints = new GridBagConstraints();
+        fieldConstraints.gridx = 1;
+        fieldConstraints.gridy = row;
+        fieldConstraints.weightx = 1;
+        fieldConstraints.fill = GridBagConstraints.HORIZONTAL;
+        fieldConstraints.insets = new Insets(1, 0, 1, 0);
+        cnumPanel.add(fieldPanel, fieldConstraints);
+    }
+
+    private static JLabel createPaymentErrorLabel(String text) {
+        JLabel label = new JLabel(text);
+        label.setFont(new Font("Segoe UI", Font.ITALIC, 10));
+        label.setForeground(ERROR_RED);
+        label.setVisible(false);
+        return label;
+    }
+
+    private static JButton createPaymentMethodButton(String text, String resourcePath) {
+        URL iconUrl = Payment_Details.class.getResource(resourcePath);
+        if (iconUrl == null) {
+            throw new IllegalStateException("Could not find payment method icon: " + resourcePath);
+        }
+        JButton button = new JButton(text, new ImageIcon(iconUrl));
+        button.setAlignmentX(Component.CENTER_ALIGNMENT);
+        button.setPreferredSize(new Dimension(450, 42));
+        button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
+        return button;
+    }
+
     // ===== THEME AND PAYMENT-METHOD SCROLLING =====
     private void applyDarkTheme() {
         applyComponentTheme(pnlMAIN);
@@ -317,6 +533,9 @@ public class Payment_Details extends JPanel {
     private void setupCheckoutHeader() {
         brandStripPanel.setBackground(new Color(20, 86, 155));
         brandStripPanel.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, ACCENT_BLUE));
+        if (brandRightSpacer != null) {
+            brandRightSpacer.setBackground(brandStripPanel.getBackground());
+        }
 
         URL logoUrl = getClass().getResource("/reservation/Receipt/Logo.png");
         if (logoUrl == null) {
@@ -510,13 +729,28 @@ public class Payment_Details extends JPanel {
         form.setMinimumSize(new Dimension(PAYMENT_PANEL_SIZE));
         form.setMaximumSize(new Dimension(Integer.MAX_VALUE, PAYMENT_PANEL_SIZE.height));
 
-        JPanel container = new JPanel(new GridBagLayout());
+        JPanel container = new JPanel(new BorderLayout());
         container.setBackground(BACKGROUND);
+        container.setPreferredSize(new Dimension(620, PAYMENT_PANEL_SIZE.height));
+        JPanel content = new JPanel(new GridBagLayout());
+        content.setBackground(BACKGROUND);
         GridBagConstraints constraints = new GridBagConstraints();
-        constraints.weightx = 1.0;
-        constraints.anchor = GridBagConstraints.CENTER;
+        constraints.gridx = 0;
+        constraints.gridy = 0;
+        constraints.weightx = 1;
+        constraints.anchor = GridBagConstraints.NORTH;
         constraints.fill = GridBagConstraints.HORIZONTAL;
-        container.add(form, constraints);
+        content.add(form, constraints);
+        JScrollPane scrollPane = new JScrollPane(
+                content,
+                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER
+        );
+        scrollPane.setBorder(BorderFactory.createEmptyBorder());
+        scrollPane.setBackground(BACKGROUND);
+        scrollPane.getViewport().setBackground(BACKGROUND);
+        scrollPane.getVerticalScrollBar().setUnitIncrement(18);
+        container.add(scrollPane, BorderLayout.CENTER);
         return container;
     }
 
