@@ -4,10 +4,20 @@ import javax.swing.*;
 import javax.swing.border.LineBorder;
 import java.awt.*;
 import java.awt.event.ItemEvent;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class ContactInfoForm {
+    private static final Color BG_CHARCOAL = Color.decode("#343739");
+    private static final Color NAVY_ACCENT = Color.decode("#003d7f");
+    private static final Color MIST_FILL = Color.decode("#cdd5d7");
+    private static final Color BORDER_GREY = Color.decode("#7a8085");
+    private static final Color SKY_ACCENT = Color.decode("#96c6fa");
+    private static final Color WHITE_SURFACE = Color.decode("#ffffff");
+    private static final Color INK_BLACK = Color.decode("#000000");
+
     private JPanel panel1;
     private JTextField tfLastName;
     private JTextField tfFirstName;
@@ -38,10 +48,94 @@ public class ContactInfoForm {
         this.onBackAction = onBackAction;
         this.onSubmitSuccessAction = onSubmitSuccessAction;
 
+        initializeComponents();
         initLocationData();
         setupLocationComboBoxes();
         initHeaderLogo();
         initListeners();
+    }
+
+    private void initializeComponents() {
+        panel1 = new JPanel(new BorderLayout(0, 20));
+        panel1.setOpaque(true);
+        panel1.setBackground(BG_CHARCOAL);
+        panel1.setBorder(BorderFactory.createEmptyBorder(18, 28, 22, 28));
+
+        tlContactInfo = new JLabel("CONTACT INFO");
+        tlContactInfo.setOpaque(true);
+        tlContactInfo.setBackground(NAVY_ACCENT);
+        tlContactInfo.setForeground(WHITE_SURFACE);
+        tlContactInfo.setFont(new Font("Segoe UI Black", Font.BOLD, 16));
+        tlContactInfo.setBorder(BorderFactory.createEmptyBorder(10, 14, 10, 14));
+        panel1.add(tlContactInfo, BorderLayout.NORTH);
+
+        tlLastName = new JLabel("Last Name*");
+        tlFirstName = new JLabel("First Name*");
+        tfLastName = new JTextField();
+        tfFirstName = new JTextField();
+        tlPhoneNum = new JLabel("Phone Number*");
+        tlEmailAdd = new JLabel("Email Address*");
+        tfPhoneNum = new JTextField();
+        tfEmailAdd = new JTextField();
+        tlAddress = new JLabel("Address*");
+        tlCity = new JLabel("City*");
+        cbAddress = new JComboBox<>();
+        cbCity = new JComboBox<>();
+
+        JPanel fieldsPanel = new JPanel(new GridLayout(3, 1, 0, 12));
+        fieldsPanel.setOpaque(false);
+        fieldsPanel.add(createFieldRow(
+                tlLastName, tfLastName, tlFirstName, tfFirstName
+        ));
+        fieldsPanel.add(createFieldRow(
+                tlPhoneNum, tfPhoneNum, tlEmailAdd, tfEmailAdd
+        ));
+        fieldsPanel.add(createFieldRow(
+                tlAddress, cbAddress, tlCity, cbCity
+        ));
+        for (JLabel label : new JLabel[]{
+                tlLastName, tlFirstName, tlPhoneNum, tlEmailAdd, tlAddress, tlCity
+        }) {
+            label.setFont(new Font("Segoe UI", Font.BOLD, 12));
+            label.setForeground(WHITE_SURFACE);
+        }
+        for (JTextField field : new JTextField[]{
+                tfLastName, tfFirstName, tfPhoneNum, tfEmailAdd
+        }) {
+            field.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+            field.setBackground(MIST_FILL);
+            field.setForeground(INK_BLACK);
+            field.setCaretColor(INK_BLACK);
+            field.setPreferredSize(new Dimension(210, 30));
+            field.setBorder(createTextFieldBorder());
+        }
+        styleLocationComboBox(cbAddress);
+        styleLocationComboBox(cbCity);
+        panel1.add(fieldsPanel, BorderLayout.CENTER);
+
+        btnBack = new JButton("Back");
+        btnSubmit = new JButton("Submit");
+        styleActionButtons();
+        JPanel actionsPanel = new JPanel(new GridLayout(1, 2, 12, 0));
+        actionsPanel.setOpaque(false);
+        actionsPanel.add(btnBack);
+        actionsPanel.add(btnSubmit);
+        panel1.add(actionsPanel, BorderLayout.SOUTH);
+    }
+
+    private JPanel createFieldRow(
+            JLabel leftLabel,
+            JComponent leftField,
+            JLabel rightLabel,
+            JComponent rightField
+    ) {
+        JPanel row = new JPanel(new GridLayout(2, 2, 12, 6));
+        row.setOpaque(false);
+        row.add(leftLabel);
+        row.add(rightLabel);
+        row.add(leftField);
+        row.add(rightField);
+        return row;
     }
 
     private void initHeaderLogo() {
@@ -49,16 +143,67 @@ public class ContactInfoForm {
             return;
         }
 
-        tlContactInfo.setIconTextGap(10);
+        tlContactInfo.setIconTextGap(12);
 
-        // Uses /reservation/room/tlogo.png (or swap to "tlogo.png" if placed in reservation/contact/)
         java.net.URL logoUrl = getClass().getResource("/reservation/room/tlogo.png");
         if (logoUrl != null) {
             ImageIcon rawIcon = new ImageIcon(logoUrl);
-            Image scaledImg = rawIcon.getImage().getScaledInstance(36, 30, Image.SCALE_SMOOTH);
+            Image scaledImg = rawIcon.getImage().getScaledInstance(42, 34, Image.SCALE_SMOOTH);
             tlContactInfo.setIcon(new ImageIcon(scaledImg));
-            tlContactInfo.setIconTextGap(2);
         }
+    }
+
+    private void styleActionButtons() {
+        btnBack.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        btnBack.setBackground(BG_CHARCOAL);
+        btnBack.setForeground(WHITE_SURFACE);
+        btnBack.setFocusPainted(false);
+        btnBack.setContentAreaFilled(false);
+        btnBack.setOpaque(true);
+        btnBack.setPreferredSize(new Dimension(210, 32));
+        btnBack.setBorder(new LineBorder(BORDER_GREY, 1));
+
+        btnSubmit.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        btnSubmit.setBackground(NAVY_ACCENT);
+        btnSubmit.setForeground(WHITE_SURFACE);
+        btnSubmit.setFocusPainted(false);
+        btnSubmit.setContentAreaFilled(true);
+        btnSubmit.setOpaque(true);
+        btnSubmit.setPreferredSize(new Dimension(210, 32));
+        btnSubmit.setBorder(new LineBorder(SKY_ACCENT, 1));
+    }
+
+    private static void styleLocationComboBox(JComboBox<String> comboBox) {
+        comboBox.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        comboBox.setBackground(MIST_FILL);
+        comboBox.setForeground(INK_BLACK);
+        comboBox.setPreferredSize(new Dimension(210, 30));
+        comboBox.setBorder(new LineBorder(BORDER_GREY, 1));
+        comboBox.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(
+                    JList<?> list,
+                    Object value,
+                    int index,
+                    boolean selected,
+                    boolean cellHasFocus
+            ) {
+                JLabel label = (JLabel) super.getListCellRendererComponent(
+                        list, value, index, selected, cellHasFocus
+                );
+                label.setOpaque(true);
+                label.setBackground(selected ? NAVY_ACCENT : MIST_FILL);
+                label.setForeground(selected ? WHITE_SURFACE : INK_BLACK);
+                return label;
+            }
+        });
+    }
+
+    private static javax.swing.border.Border createTextFieldBorder() {
+        return BorderFactory.createCompoundBorder(
+                new LineBorder(BORDER_GREY, 1),
+                BorderFactory.createEmptyBorder(4, 8, 4, 8)
+        );
     }
 
     public JPanel getRootPanel() {
@@ -85,6 +230,33 @@ public class ContactInfoForm {
 
     public String getEmailAdd() {
         return tfEmailAdd != null ? tfEmailAdd.getText().trim() : "";
+    }
+
+    public String getLocationAddress() {
+        return formatLocationAddress(
+                cbCity != null ? (String) cbCity.getSelectedItem() : null,
+                cbAddress != null ? (String) cbAddress.getSelectedItem() : null
+        );
+    }
+
+    static String formatLocationAddress(String city, String province) {
+        List<String> addressParts = new ArrayList<>();
+        addAddressPart(addressParts, city);
+        addAddressPart(addressParts, province);
+        return String.join(", ", addressParts);
+    }
+
+    private static void addAddressPart(List<String> addressParts, String value) {
+        if (value == null) {
+            return;
+        }
+        String part = value.trim();
+        if (!part.isEmpty()
+                && !part.equals("Select Province")
+                && !part.equals("Select City")
+                && !part.equals("Select City First")) {
+            addressParts.add(part);
+        }
     }
 
     private void initLocationData() {
@@ -256,12 +428,11 @@ public class ContactInfoForm {
     }
 
     private void resetFieldBorders() {
-        JTextField defaultField = new JTextField();
-        tfLastName.setBorder(defaultField.getBorder());
-        tfFirstName.setBorder(defaultField.getBorder());
-        tfPhoneNum.setBorder(defaultField.getBorder());
-        tfEmailAdd.setBorder(defaultField.getBorder());
-        cbAddress.setBorder(defaultField.getBorder());
-        cbCity.setBorder(defaultField.getBorder());
+        tfLastName.setBorder(createTextFieldBorder());
+        tfFirstName.setBorder(createTextFieldBorder());
+        tfPhoneNum.setBorder(createTextFieldBorder());
+        tfEmailAdd.setBorder(createTextFieldBorder());
+        cbAddress.setBorder(new LineBorder(BORDER_GREY, 1));
+        cbCity.setBorder(new LineBorder(BORDER_GREY, 1));
     }
 }

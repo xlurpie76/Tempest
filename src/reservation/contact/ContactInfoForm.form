@@ -1,192 +1,132 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form xmlns="http://www.intellij.com/uidesigner/form/" version="1" bind-to-class="reservation.contact.ContactInfoForm">
-  <grid id="27dc6" binding="panel1" default-binding="true" layout-manager="GridLayoutManager" row-count="11" column-count="7" same-size-horizontally="false" same-size-vertically="false" hgap="-1" vgap="-1">
-    <margin top="0" left="0" bottom="15" right="0"/>
+  <grid id="panel" binding="panel1" default-binding="true" layout-manager="GridLayoutManager" row-count="3" column-count="1" same-size-horizontally="false" same-size-vertically="false" hgap="-1" vgap="20">
+    <margin top="18" left="28" bottom="22" right="28"/>
     <constraints>
-      <xy x="20" y="20" width="400" height="400"/>
+      <xy x="20" y="20" width="560" height="410"/>
     </constraints>
     <properties>
-      <background color="-13355207"/>
-      <preferredSize width="400" height="250"/>
+      <background color="-13354695"/>
+      <opaque value="true"/>
+      <preferredSize width="560" height="410"/>
     </properties>
     <border type="none"/>
     <children>
-      <component id="dd741" class="javax.swing.JLabel" binding="tlAddress">
+      <component id="contactHeader" class="javax.swing.JLabel" binding="tlContactInfo">
         <constraints>
-          <grid row="7" column="1" row-span="1" col-span="1" vsize-policy="0" hsize-policy="0" anchor="8" fill="0" indent="0" use-parent-layout="false"/>
-        </constraints>
-        <properties>
-          <foreground color="-591617"/>
-          <text value="Address*"/>
-        </properties>
-      </component>
-      <component id="ee9e6" class="javax.swing.JTextField" binding="tfLastName">
-        <constraints>
-          <grid row="4" column="1" row-span="1" col-span="2" vsize-policy="0" hsize-policy="6" anchor="8" fill="1" indent="0" use-parent-layout="false">
-            <preferred-size width="150" height="-1"/>
-          </grid>
-        </constraints>
-        <properties>
-          <text value=""/>
-        </properties>
-      </component>
-      <component id="dc2a5" class="javax.swing.JLabel" binding="tlPhoneNum">
-        <constraints>
-          <grid row="5" column="1" row-span="1" col-span="2" vsize-policy="0" hsize-policy="0" anchor="8" fill="0" indent="0" use-parent-layout="false"/>
-        </constraints>
-        <properties>
-          <foreground color="-591617"/>
-          <text value="Phone Number*"/>
-        </properties>
-      </component>
-      <component id="9ebca" class="javax.swing.JTextField" binding="tfPhoneNum">
-        <constraints>
-          <grid row="6" column="1" row-span="1" col-span="2" vsize-policy="0" hsize-policy="6" anchor="8" fill="1" indent="0" use-parent-layout="false">
-            <preferred-size width="150" height="-1"/>
-          </grid>
-        </constraints>
-        <properties>
-          <text value=""/>
-        </properties>
-      </component>
-      <component id="94ab3" class="javax.swing.JTextField" binding="tfFirstName">
-        <constraints>
-          <grid row="4" column="4" row-span="1" col-span="2" vsize-policy="0" hsize-policy="6" anchor="8" fill="1" indent="0" use-parent-layout="false">
-            <preferred-size width="150" height="-1"/>
-          </grid>
-        </constraints>
-        <properties/>
-      </component>
-      <component id="256a1" class="javax.swing.JButton" binding="btnBack">
-        <constraints>
-          <grid row="10" column="1" row-span="1" col-span="2" vsize-policy="0" hsize-policy="3" anchor="0" fill="1" indent="0" use-parent-layout="false"/>
-        </constraints>
-        <properties>
-          <text value="Back"/>
-        </properties>
-      </component>
-      <component id="61b77" class="javax.swing.JButton" binding="btnSubmit">
-        <constraints>
-          <grid row="10" column="4" row-span="1" col-span="2" vsize-policy="0" hsize-policy="3" anchor="0" fill="1" indent="0" use-parent-layout="false"/>
-        </constraints>
-        <properties>
-          <text value="Submit"/>
-        </properties>
-      </component>
-      <component id="45764" class="javax.swing.JLabel" binding="tlEmailAdd">
-        <constraints>
-          <grid row="5" column="4" row-span="1" col-span="2" vsize-policy="0" hsize-policy="0" anchor="8" fill="0" indent="0" use-parent-layout="false"/>
-        </constraints>
-        <properties>
-          <foreground color="-591617"/>
-          <text value="Email Address*"/>
-        </properties>
-      </component>
-      <component id="85ce2" class="javax.swing.JTextField" binding="tfEmailAdd">
-        <constraints>
-          <grid row="6" column="4" row-span="1" col-span="2" vsize-policy="0" hsize-policy="6" anchor="8" fill="1" indent="0" use-parent-layout="false">
-            <preferred-size width="150" height="-1"/>
-          </grid>
-        </constraints>
-        <properties>
-          <foreground color="-14605789"/>
-          <text value=""/>
-        </properties>
-      </component>
-      <component id="c4a35" class="javax.swing.JLabel" binding="tlCity">
-        <constraints>
-          <grid row="7" column="4" row-span="1" col-span="1" vsize-policy="0" hsize-policy="0" anchor="8" fill="0" indent="0" use-parent-layout="false"/>
-        </constraints>
-        <properties>
-          <foreground color="-591617"/>
-          <text value="City*"/>
-        </properties>
-      </component>
-      <component id="28490" class="javax.swing.JLabel" binding="tlLastName">
-        <constraints>
-          <grid row="3" column="1" row-span="1" col-span="1" vsize-policy="0" hsize-policy="0" anchor="8" fill="0" indent="0" use-parent-layout="false"/>
-        </constraints>
-        <properties>
-          <foreground color="-591617"/>
-          <text value="Last Name*"/>
-        </properties>
-      </component>
-      <component id="66ae0" class="javax.swing.JLabel" binding="tlFirstName">
-        <constraints>
-          <grid row="3" column="4" row-span="1" col-span="1" vsize-policy="0" hsize-policy="0" anchor="8" fill="0" indent="0" use-parent-layout="false"/>
-        </constraints>
-        <properties>
-          <foreground color="-591617"/>
-          <text value="First Name*"/>
-        </properties>
-      </component>
-      <component id="1a04e" class="javax.swing.JComboBox" binding="cbCity">
-        <constraints>
-          <grid row="8" column="4" row-span="1" col-span="2" vsize-policy="0" hsize-policy="2" anchor="8" fill="1" indent="0" use-parent-layout="false"/>
-        </constraints>
-        <properties>
-          <model/>
-        </properties>
-      </component>
-      <component id="f742d" class="javax.swing.JComboBox" binding="cbAddress">
-        <constraints>
-          <grid row="8" column="1" row-span="1" col-span="2" vsize-policy="0" hsize-policy="2" anchor="8" fill="1" indent="0" use-parent-layout="false"/>
-        </constraints>
-        <properties/>
-      </component>
-      <hspacer id="43f8c">
-        <constraints>
-          <grid row="3" column="0" row-span="1" col-span="1" vsize-policy="1" hsize-policy="6" anchor="0" fill="1" indent="0" use-parent-layout="false"/>
-        </constraints>
-      </hspacer>
-      <hspacer id="3d9b3">
-        <constraints>
-          <grid row="3" column="6" row-span="1" col-span="1" vsize-policy="1" hsize-policy="6" anchor="0" fill="1" indent="0" use-parent-layout="false"/>
-        </constraints>
-      </hspacer>
-      <grid id="ce34a" layout-manager="GridLayoutManager" row-count="1" column-count="1" same-size-horizontally="false" same-size-vertically="false" hgap="-1" vgap="-1">
-        <margin top="5" left="5" bottom="5" right="5"/>
-        <constraints>
-          <grid row="1" column="0" row-span="1" col-span="7" vsize-policy="3" hsize-policy="3" anchor="0" fill="3" indent="0" use-parent-layout="false"/>
+          <grid row="0" column="0" row-span="1" col-span="1" vsize-policy="0" hsize-policy="3" anchor="8" fill="1" indent="0" use-parent-layout="false"/>
         </constraints>
         <properties>
           <background color="-16761473"/>
+          <font name="Segoe UI Black" size="16" style="1"/>
+          <foreground color="-1"/>
+          <iconTextGap value="12"/>
           <opaque value="true"/>
+          <text value="CONTACT INFO"/>
         </properties>
-        <border type="none">
-          <font/>
-          <title-color color="-3025959"/>
-          <color color="-6895878"/>
-        </border>
+      </component>
+      <grid id="fieldsPanel" layout-manager="GridLayoutManager" row-count="3" column-count="1" same-size-horizontally="false" same-size-vertically="false" hgap="-1" vgap="12">
+        <margin top="0" left="0" bottom="0" right="0"/>
+        <constraints>
+          <grid row="1" column="0" row-span="1" col-span="1" vsize-policy="3" hsize-policy="3" anchor="0" fill="3" indent="0" use-parent-layout="false"/>
+        </constraints>
+        <properties/>
+        <border type="none"/>
         <children>
-          <component id="60807" class="javax.swing.JLabel" binding="tlContactInfo">
+          <grid id="nameRow" layout-manager="GridLayoutManager" row-count="2" column-count="2" same-size-horizontally="false" same-size-vertically="false" hgap="12" vgap="6">
+            <margin top="0" left="0" bottom="0" right="0"/>
             <constraints>
-              <grid row="0" column="0" row-span="1" col-span="1" vsize-policy="0" hsize-policy="0" anchor="8" fill="0" indent="0" use-parent-layout="false"/>
+              <grid row="0" column="0" row-span="1" col-span="1" vsize-policy="3" hsize-policy="3" anchor="0" fill="3" indent="0" use-parent-layout="false"/>
             </constraints>
-            <properties>
-              <font name="Segoe UI Black" size="20" style="0"/>
-              <foreground color="-591617"/>
-              <iconTextGap value="2"/>
-              <text value="CONTACT INFO"/>
-            </properties>
+            <properties/>
+            <border type="none"/>
+            <children>
+              <component id="lastNameLabel" class="javax.swing.JLabel" binding="tlLastName">
+                <constraints><grid row="0" column="0" row-span="1" col-span="1" vsize-policy="0" hsize-policy="0" anchor="8" fill="0" indent="0" use-parent-layout="false"/></constraints>
+                <properties><foreground color="-1"/><text value="Last Name*"/></properties>
+              </component>
+              <component id="firstNameLabel" class="javax.swing.JLabel" binding="tlFirstName">
+                <constraints><grid row="0" column="1" row-span="1" col-span="1" vsize-policy="0" hsize-policy="0" anchor="8" fill="0" indent="0" use-parent-layout="false"/></constraints>
+                <properties><foreground color="-1"/><text value="First Name*"/></properties>
+              </component>
+              <component id="lastNameField" class="javax.swing.JTextField" binding="tfLastName">
+                <constraints><grid row="1" column="0" row-span="1" col-span="1" vsize-policy="0" hsize-policy="6" anchor="8" fill="1" indent="0" use-parent-layout="false"><preferred-size width="210" height="30"/></grid></constraints>
+                <properties><background color="-3287593"/><foreground color="-16777216"/></properties>
+              </component>
+              <component id="firstNameField" class="javax.swing.JTextField" binding="tfFirstName">
+                <constraints><grid row="1" column="1" row-span="1" col-span="1" vsize-policy="0" hsize-policy="6" anchor="8" fill="1" indent="0" use-parent-layout="false"><preferred-size width="210" height="30"/></grid></constraints>
+                <properties><background color="-3287593"/><foreground color="-16777216"/></properties>
+              </component>
+            </children>
+          </grid>
+          <grid id="contactRow" layout-manager="GridLayoutManager" row-count="2" column-count="2" same-size-horizontally="false" same-size-vertically="false" hgap="12" vgap="6">
+            <margin top="0" left="0" bottom="0" right="0"/>
+            <constraints><grid row="1" column="0" row-span="1" col-span="1" vsize-policy="3" hsize-policy="3" anchor="0" fill="3" indent="0" use-parent-layout="false"/></constraints>
+            <properties/>
+            <border type="none"/>
+            <children>
+              <component id="phoneLabel" class="javax.swing.JLabel" binding="tlPhoneNum">
+                <constraints><grid row="0" column="0" row-span="1" col-span="1" vsize-policy="0" hsize-policy="0" anchor="8" fill="0" indent="0" use-parent-layout="false"/></constraints>
+                <properties><foreground color="-1"/><text value="Phone Number*"/></properties>
+              </component>
+              <component id="emailLabel" class="javax.swing.JLabel" binding="tlEmailAdd">
+                <constraints><grid row="0" column="1" row-span="1" col-span="1" vsize-policy="0" hsize-policy="0" anchor="8" fill="0" indent="0" use-parent-layout="false"/></constraints>
+                <properties><foreground color="-1"/><text value="Email Address*"/></properties>
+              </component>
+              <component id="phoneField" class="javax.swing.JTextField" binding="tfPhoneNum">
+                <constraints><grid row="1" column="0" row-span="1" col-span="1" vsize-policy="0" hsize-policy="6" anchor="8" fill="1" indent="0" use-parent-layout="false"><preferred-size width="210" height="30"/></grid></constraints>
+                <properties><background color="-3287593"/><foreground color="-16777216"/></properties>
+              </component>
+              <component id="emailField" class="javax.swing.JTextField" binding="tfEmailAdd">
+                <constraints><grid row="1" column="1" row-span="1" col-span="1" vsize-policy="0" hsize-policy="6" anchor="8" fill="1" indent="0" use-parent-layout="false"><preferred-size width="210" height="30"/></grid></constraints>
+                <properties><background color="-3287593"/><foreground color="-16777216"/></properties>
+              </component>
+            </children>
+          </grid>
+          <grid id="locationRow" layout-manager="GridLayoutManager" row-count="2" column-count="2" same-size-horizontally="false" same-size-vertically="false" hgap="12" vgap="6">
+            <margin top="0" left="0" bottom="0" right="0"/>
+            <constraints><grid row="2" column="0" row-span="1" col-span="1" vsize-policy="3" hsize-policy="3" anchor="0" fill="3" indent="0" use-parent-layout="false"/></constraints>
+            <properties/>
+            <border type="none"/>
+            <children>
+              <component id="addressLabel" class="javax.swing.JLabel" binding="tlAddress">
+                <constraints><grid row="0" column="0" row-span="1" col-span="1" vsize-policy="0" hsize-policy="0" anchor="8" fill="0" indent="0" use-parent-layout="false"/></constraints>
+                <properties><foreground color="-1"/><text value="Address*"/></properties>
+              </component>
+              <component id="cityLabel" class="javax.swing.JLabel" binding="tlCity">
+                <constraints><grid row="0" column="1" row-span="1" col-span="1" vsize-policy="0" hsize-policy="0" anchor="8" fill="0" indent="0" use-parent-layout="false"/></constraints>
+                <properties><foreground color="-1"/><text value="City*"/></properties>
+              </component>
+              <component id="provinceCombo" class="javax.swing.JComboBox" binding="cbAddress">
+                <constraints><grid row="1" column="0" row-span="1" col-span="1" vsize-policy="0" hsize-policy="2" anchor="8" fill="1" indent="0" use-parent-layout="false"><preferred-size width="210" height="30"/></grid></constraints>
+                <properties><background color="-3287593"/><foreground color="-16777216"/></properties>
+              </component>
+              <component id="cityCombo" class="javax.swing.JComboBox" binding="cbCity">
+                <constraints><grid row="1" column="1" row-span="1" col-span="1" vsize-policy="0" hsize-policy="2" anchor="8" fill="1" indent="0" use-parent-layout="false"><preferred-size width="210" height="30"/></grid></constraints>
+                <properties><background color="-3287593"/><enabled value="false"/><foreground color="-16777216"/></properties>
+              </component>
+            </children>
+          </grid>
+        </children>
+      </grid>
+      <grid id="actionsPanel" layout-manager="GridLayoutManager" row-count="1" column-count="2" same-size-horizontally="false" same-size-vertically="false" hgap="12" vgap="-1">
+        <margin top="0" left="0" bottom="0" right="0"/>
+        <constraints>
+          <grid row="2" column="0" row-span="1" col-span="1" vsize-policy="3" hsize-policy="3" anchor="0" fill="3" indent="0" use-parent-layout="false"/>
+        </constraints>
+        <properties/>
+        <border type="none"/>
+        <children>
+          <component id="backButton" class="javax.swing.JButton" binding="btnBack">
+            <constraints><grid row="0" column="0" row-span="1" col-span="1" vsize-policy="0" hsize-policy="3" anchor="0" fill="1" indent="0" use-parent-layout="false"/></constraints>
+            <properties><background color="-13354695"/><foreground color="-1"/><text value="Back"/></properties>
+          </component>
+          <component id="submitButton" class="javax.swing.JButton" binding="btnSubmit">
+            <constraints><grid row="0" column="1" row-span="1" col-span="1" vsize-policy="0" hsize-policy="3" anchor="0" fill="1" indent="0" use-parent-layout="false"/></constraints>
+            <properties><background color="-16761473"/><foreground color="-1"/><text value="Submit"/></properties>
           </component>
         </children>
       </grid>
-      <vspacer id="159ee">
-        <constraints>
-          <grid row="0" column="1" row-span="1" col-span="1" vsize-policy="6" hsize-policy="1" anchor="0" fill="2" indent="0" use-parent-layout="false"/>
-        </constraints>
-      </vspacer>
-      <vspacer id="30bf5">
-        <constraints>
-          <grid row="2" column="1" row-span="1" col-span="1" vsize-policy="6" hsize-policy="1" anchor="0" fill="2" indent="0" use-parent-layout="false"/>
-        </constraints>
-      </vspacer>
-      <vspacer id="fe52">
-        <constraints>
-          <grid row="9" column="3" row-span="1" col-span="1" vsize-policy="6" hsize-policy="1" anchor="0" fill="2" indent="0" use-parent-layout="false"/>
-        </constraints>
-      </vspacer>
     </children>
   </grid>
 </form>
