@@ -22,14 +22,19 @@ public class Calendar {
     private JButton btnBack;
 
     private static final String[] HEADERS = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
-    private static final Color WEEKDAY_BG = new Color(245, 245, 245);
-    private static final Color WEEKEND_BG = new Color(255, 232, 200);
+    private static final Color BG_CHARCOAL = Color.decode("#343739");
+    private static final Color CAL_PANEL_BG = Color.decode("#424547");
+    private static final Color MIST_SURFACE = Color.decode("#cdd5d7");
+    private static final Color WHITE_SURFACE = Color.decode("#ffffff");
+    private static final Color INK_BLACK = Color.decode("#000000");
+    private static final Color WEEKDAY_BG = WHITE_SURFACE;
+    private static final Color WEEKEND_BG = MIST_SURFACE;
     private static final Color HOLIDAY_BG = new Color(255, 205, 205);
-    private static final Color PAST_BG = new Color(225, 225, 225);
-    private static final Color PAST_FG = new Color(160, 160, 160);
-    private static final Color HOVER_BG = new Color(220, 235, 255);
-    private static final Color ENDPOINT_BG = new Color(120, 170, 245); // start / end day
-    private static final Color RANGE_BG = new Color(200, 222, 252);    // days in between
+    private static final Color PAST_BG = MIST_SURFACE;
+    private static final Color PAST_FG = new Color(110, 115, 120);
+    private static final Color HOVER_BG = Color.decode("#96c6fa");
+    private static final Color ENDPOINT_BG = Color.decode("#003d7f"); // start / end day
+    private static final Color RANGE_BG = Color.decode("#96c6fa");    // days in between
 
     /**
      * Supplies the base price every time the calendar draws. Connect your own variable here
@@ -80,6 +85,63 @@ public class Calendar {
 
         rootPanel.add(pnlMain, BorderLayout.NORTH);
         rootPanel.add(pnlDays, BorderLayout.CENTER);
+
+        rootPanel.setOpaque(true);
+        rootPanel.setBackground(BG_CHARCOAL);
+
+        rootPanel.setBorder(
+                BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(Color.decode("#96c6fa"), 1),
+                        BorderFactory.createEmptyBorder(8, 8, 8, 8)
+                )
+        );
+
+        pnlMain.setOpaque(true);
+        pnlMain.setBackground(BG_CHARCOAL);
+
+        pnlDays.setOpaque(true);
+        pnlDays.setBackground(BG_CHARCOAL);
+
+        pnlDays.setBorder(
+                BorderFactory.createCompoundBorder(
+
+                )
+        );
+
+        javax.swing.border.Border topOnlyLine = BorderFactory.createMatteBorder(1, 0, 0, 0, RANGE_BG);
+
+        if (pnlMain.getBorder() instanceof javax.swing.border.TitledBorder titledBorder) {
+            titledBorder.setBorder(topOnlyLine);
+            titledBorder.setTitleColor(WHITE_SURFACE);
+            titledBorder.setTitleFont(new Font("Segoe UI", Font.BOLD, 12));
+            pnlMain.repaint();
+        } else {
+            javax.swing.border.TitledBorder tb = BorderFactory.createTitledBorder(
+                    topOnlyLine,
+                    "Calendar",
+                    javax.swing.border.TitledBorder.LEFT,
+                    javax.swing.border.TitledBorder.TOP,
+                    new Font("Segoe UI", Font.BOLD, 12),
+                    Color.decode("#ffffff")
+            );
+            pnlMain.setBorder(tb);
+        }
+
+        pnlDays.setOpaque(true);
+        pnlDays.setBackground(BG_CHARCOAL);
+
+        if (lMonth != null) {
+            lMonth.setFont(new Font("Segoe UI Black", Font.BOLD, 15));
+            lMonth.setForeground(WHITE_SURFACE);
+        }
+        for (JButton btn : new JButton[]{btnBack, btnNext}) {
+            if (btn != null) {
+                btn.setFont(new Font("Segoe UI", Font.BOLD, 12));
+                btn.setBackground(RANGE_BG);
+                btn.setForeground(INK_BLACK);
+                btn.setFocusPainted(false);
+            }
+        }
 
         btnNext.addActionListener(e -> showMonth(currentMonth.plusMonths(1)));
         btnBack.addActionListener(e -> showMonth(currentMonth.minusMonths(1)));
@@ -197,14 +259,17 @@ public class Calendar {
         pnlDays.removeAll();
         for (String h : HEADERS) {
             JLabel l = new JLabel(h, SwingConstants.CENTER);
-            l.setFont(l.getFont().deriveFont(Font.BOLD));
+            l.setFont(new Font("Segoe UI", Font.BOLD, 12));
+            l.setForeground(WHITE_SURFACE);
             pnlDays.add(l);
         }
 
         // Sunday-first offset: Sunday = 0 ... Saturday = 6
         int offset = month.atDay(1).getDayOfWeek().getValue() % 7;
         for (int i = 0; i < offset; i++) {
-            pnlDays.add(new JLabel());
+            JLabel spacer = new JLabel();
+            spacer.setOpaque(false);
+            pnlDays.add(spacer);
         }
 
         LocalDate today = LocalDate.now();
@@ -226,6 +291,8 @@ public class Calendar {
                 "<html><center><b>%d</b><br><small>%.2f</small></center></html>",
                 day.getDayOfMonth(), day.getPrice(base)), SwingConstants.CENTER);
         cell.setOpaque(true);
+        cell.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        cell.setForeground(date.equals(startDate) || date.equals(endDate) ? WHITE_SURFACE : INK_BLACK);
 
         if (isPast) {
             cell.setBackground(PAST_BG);
