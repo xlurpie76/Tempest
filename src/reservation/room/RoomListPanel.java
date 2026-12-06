@@ -7,6 +7,7 @@ import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -27,6 +28,7 @@ public class RoomListPanel {
 
     private final List<Room> rooms = new ArrayList<>();
     private final Set<Integer> selectedRoomNumbers = new LinkedHashSet<>();
+    private final Set<String> expandedRoomTypes = new HashSet<>();
 
     private JPanel rootPanel;
     private JPanel roomContainer;
@@ -36,7 +38,6 @@ public class RoomListPanel {
     private JLabel jlPrice;
     private JButton bookButton;
 
-    private Room selectedRoom;
     private Runnable onBookClicked;
     private Runnable onSelectionChanged;
 
@@ -199,30 +200,36 @@ public class RoomListPanel {
         filterCheckIn = checkIn;
         filterCheckOut = checkOut;
 
-        for (Room room : rooms) {
-            if (room.getRoomNumbers().isEmpty()) {
-                continue;
-            }
-
-            int availableCount = 0;
-            for (int roomNumber : room.getRoomNumbers()) {
-                boolean available = isRoomNumberAvailable(roomNumber);
-                if (available) {
-                    availableCount++;
-                } else {
-                    selectedRoomNumbers.remove(roomNumber);
+        if (hasValidStayDates()) {
+            for (Room room : rooms) {
+                if (room.getRoomNumbers().isEmpty()) {
+                    continue;
                 }
+
+                int availableCount = 0;
+                for (int roomNumber : room.getRoomNumbers()) {
+                    if (isRoomNumberAvailable(roomNumber)) {
+                        availableCount++;
+                    } else {
+                        selectedRoomNumbers.remove(roomNumber);
+                    }
+                }
+                room.setAvailable(availableCount > 0);
             }
-            room.setAvailable(availableCount > 0);
         }
 
         displayRooms();
     }
 
+    private boolean hasValidStayDates() {
+        return filterCheckIn != null
+                && filterCheckOut != null
+                && !filterCheckOut.isBefore(filterCheckIn);
+    }
+
     private boolean isRoomNumberAvailable(int roomNumber) {
         return database == null
-                || filterCheckIn == null
-                || filterCheckOut == null
+                || !hasValidStayDates()
                 || database.isRoomNumberAvailable(roomNumber, filterCheckIn, filterCheckOut);
     }
 
@@ -237,8 +244,13 @@ public class RoomListPanel {
     }
 
     private JPanel createRoomCard(Room room) {
+        boolean hasRoomNumbers = !room.getRoomNumbers().isEmpty();
+        boolean expanded = expandedRoomTypes.contains(room.getName());
+        boolean datesSelected = hasValidStayDates();
+
         JPanel card = new JPanel(new BorderLayout(12, 10));
         card.setBackground(CARD_BG);
+
         boolean selected = room.getRoomNumbers().stream().anyMatch(selectedRoomNumbers::contains);
         card.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(selected ? NAVY : CARD_BORDER, selected ? 2 : 1),
@@ -299,61 +311,12 @@ public class RoomListPanel {
         details.add(description);
 
         int availableCount = 0;
-        if (!room.getRoomNumbers().isEmpty()) {
-            JPanel numberPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
-            numberPanel.setOpaque(false);
-            JLabel floorLabel = new JLabel("Floor 1 Rooms:");
-            floorLabel.setFont(new Font("Segoe UI", Font.BOLD, 12));
-            floorLabel.setForeground(BLACK);
-            numberPanel.add(floorLabel);
-
+        if (hasRoomNumbers && datesSelected) {
             for (int roomNumber : room.getRoomNumbers()) {
-                boolean available = isRoomNumberAvailable(roomNumber);
-                if (available) {
+                if (isRoomNumberAvailable(roomNumber)) {
                     availableCount++;
                 }
-
-                String roomNumberText = available
-                        ? String.valueOf(roomNumber)
-                        : "<html><strike>" + roomNumber + "</strike></html>";
-
-                JToggleButton toggle = new JToggleButton(roomNumberText);
-                toggle.setFont(new Font("Segoe UI", Font.BOLD, 11));
-                toggle.setEnabled(available);
-                toggle.setSelected(selectedRoomNumbers.contains(roomNumber));
-                toggle.setToolTipText(available
-                        ? "Click to select or deselect this room"
-                        : "Booked for the selected dates");
-                toggle.setBackground(!available ? RED_BG
-                        : toggle.isSelected() ? NAVY : GREEN_BG);
-                toggle.setForeground(!available ? RED
-                        : toggle.isSelected() ? WHITE : GREEN);
-                toggle.setBorder(BorderFactory.createCompoundBorder(
-                        BorderFactory.createLineBorder(!available ? RED
-                                : toggle.isSelected() ? NAVY : GREEN, 1),
-                        BorderFactory.createEmptyBorder(2, 6, 2, 6)
-                ));
-                toggle.setFocusPainted(false);
-
-                toggle.addActionListener(event -> {
-                    if (!isRoomNumberAvailable(roomNumber)) {
-                        refreshAvailability(filterCheckIn, filterCheckOut);
-                        return;
-                    }
-                    if (toggle.isSelected()) {
-                        selectedRoomNumbers.add(roomNumber);
-                    } else {
-                        selectedRoomNumbers.remove(roomNumber);
-                    }
-                    displayRooms();
-                    fireSelectionChanged();
-                });
-                numberPanel.add(toggle);
             }
-
-            numberPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
-            details.add(Box.createVerticalStrut(7));
-            details.add(numberPanel);
         }
 
         RoomImageProxy imageProxy = RoomImageProxy.forRoom(room.getName());
@@ -366,32 +329,137 @@ public class RoomListPanel {
         cardContent.setOpaque(false);
         cardContent.add(imagePanel, BorderLayout.WEST);
         cardContent.add(details, BorderLayout.CENTER);
-        card.add(cardContent, BorderLayout.CENTER);
 
-        boolean canSelect = room.getRoomNumbers().isEmpty()
-                ? room.isAvailable()
-                : availableCount > 0;
+        JPanel cardBody = new JPanel(new BorderLayout(0, 8));
+        cardBody.setOpaque(false);
+        cardBody.add(cardContent, BorderLayout.CENTER);
 
-        String status = room.getRoomNumbers().isEmpty()
-                ? (canSelect ? "Available" : "Unavailable")
-                : (canSelect ? String.format("Available (%d left)", availableCount)
-                : "Unavailable (0 left)");
+        int expandedPanelHeight = 0;
+        if (expanded && hasRoomNumbers) {
+            JPanel roomChoices = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+            roomChoices.setOpaque(false);
+
+            if (!datesSelected) {
+                JLabel chooseDatesPrompt = new JLabel("Choose your stay dates to see room availability.");
+                chooseDatesPrompt.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+                chooseDatesPrompt.setForeground(BLACK);
+                roomChoices.add(chooseDatesPrompt);
+            } else {
+                for (int roomNumber : room.getRoomNumbers()) {
+                    boolean available = isRoomNumberAvailable(roomNumber);
+                    roomChoices.add(createRoomNumberToggle(roomNumber, available));
+                }
+            }
+
+            JLabel floorLabel = new JLabel("Floor 1 rooms:");
+            floorLabel.setFont(new Font("Segoe UI", Font.BOLD, 12));
+            floorLabel.setForeground(BLACK);
+
+            JPanel choicesPanel = new JPanel(new BorderLayout(8, 0));
+            choicesPanel.setOpaque(false);
+            choicesPanel.add(floorLabel, BorderLayout.WEST);
+            choicesPanel.add(roomChoices, BorderLayout.CENTER);
+            choicesPanel.setBorder(BorderFactory.createEmptyBorder(6, 0, 0, 0));
+            cardBody.add(choicesPanel, BorderLayout.SOUTH);
+            expandedPanelHeight = choicesPanel.getPreferredSize().height + 8;
+        }
+
+        card.add(cardBody, BorderLayout.CENTER);
+
+        boolean canSelect = hasRoomNumbers && datesSelected && availableCount > 0;
+        String status;
+        Color statusColor;
+
+        if (!hasRoomNumbers) {
+            status = "Unavailable";
+            statusColor = RED;
+        } else if (!datesSelected) {
+            status = "Select dates to check availability";
+            statusColor = BLACK;
+        } else if (canSelect) {
+            status = String.format("Available (%d left)", availableCount);
+            statusColor = GREEN;
+        } else {
+            status = "Unavailable (0 left)";
+            statusColor = RED;
+        }
 
         JLabel statusLabel = new JLabel(status);
         statusLabel.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        statusLabel.setForeground(canSelect ? GREEN : RED);
+        statusLabel.setForeground(statusColor);
 
-        JPanel footer = new JPanel(new BorderLayout());
+        JPanel footer = new JPanel(new BorderLayout(8, 0));
         footer.setOpaque(false);
         footer.add(statusLabel, BorderLayout.WEST);
+
+        if (hasRoomNumbers) {
+            JButton chooseRoomButton = new JButton(expanded ? "Hide rooms" : "Choose room");
+            chooseRoomButton.setFont(new Font("Segoe UI", Font.BOLD, 12));
+            chooseRoomButton.setBackground(NAVY);
+            chooseRoomButton.setForeground(WHITE);
+            chooseRoomButton.setFocusPainted(false);
+            chooseRoomButton.addActionListener(event -> {
+                if (expanded) {
+                    expandedRoomTypes.remove(room.getName());
+                } else {
+                    expandedRoomTypes.add(room.getName());
+                }
+                displayRooms();
+            });
+            footer.add(chooseRoomButton, BorderLayout.EAST);
+        }
+
         card.add(footer, BorderLayout.SOUTH);
 
-        int cardHeight = Math.max(205, details.getPreferredSize().height + 78);
+        int cardHeight = Math.max(
+                205,
+                details.getPreferredSize().height + expandedPanelHeight + 78
+        );
         card.setPreferredSize(new Dimension(500, cardHeight));
         card.setMaximumSize(new Dimension(Integer.MAX_VALUE, cardHeight));
         card.setMinimumSize(new Dimension(0, cardHeight));
         card.setAlignmentX(Component.LEFT_ALIGNMENT);
         return card;
+    }
+
+    private JToggleButton createRoomNumberToggle(int roomNumber, boolean available) {
+        String roomNumberText = available
+                ? String.valueOf(roomNumber)
+                : "<html><strike>" + roomNumber + "</strike></html>";
+
+        JToggleButton toggle = new JToggleButton(roomNumberText);
+        toggle.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        toggle.setEnabled(available);
+        toggle.setSelected(selectedRoomNumbers.contains(roomNumber));
+        toggle.setToolTipText(available
+                ? "Click to select or deselect this room"
+                : "Booked for the selected dates");
+        toggle.setBackground(!available ? RED_BG
+                : toggle.isSelected() ? NAVY : GREEN_BG);
+        toggle.setForeground(!available ? RED
+                : toggle.isSelected() ? WHITE : GREEN);
+        toggle.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(!available ? RED
+                        : toggle.isSelected() ? NAVY : GREEN, 1),
+                BorderFactory.createEmptyBorder(2, 6, 2, 6)
+        ));
+        toggle.setFocusPainted(false);
+
+        toggle.addActionListener(event -> {
+            if (!isRoomNumberAvailable(roomNumber)) {
+                refreshAvailability(filterCheckIn, filterCheckOut);
+                return;
+            }
+            if (toggle.isSelected()) {
+                selectedRoomNumbers.add(roomNumber);
+            } else {
+                selectedRoomNumbers.remove(roomNumber);
+            }
+            displayRooms();
+            fireSelectionChanged();
+        });
+
+        return toggle;
     }
 
     private void fireSelectionChanged() {
@@ -428,7 +496,6 @@ public class RoomListPanel {
 
     public void clearSelection() {
         selectedRoomNumbers.clear();
-        selectedRoom = null;
         displayRooms();
         fireSelectionChanged();
     }
@@ -474,6 +541,7 @@ public class RoomListPanel {
     public void removeRoom(Room room) {
         rooms.remove(room);
         selectedRoomNumbers.removeAll(room.getRoomNumbers());
+        expandedRoomTypes.remove(room.getName());
         displayRooms();
     }
 
