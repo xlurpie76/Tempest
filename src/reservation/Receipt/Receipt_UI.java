@@ -78,6 +78,13 @@ public class Receipt_UI extends JFrame {
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
     }
 
+    public Receipt_UI(Window owner) {
+        this();
+        if (owner != null) {
+            setLocationRelativeTo(owner);
+        }
+    }
+
     private void initializeFormComponents() {
         pnlMain = new JPanel(new BorderLayout());
         pnlMain.setBackground(BACKGROUND);
@@ -239,7 +246,12 @@ public class Receipt_UI extends JFrame {
             LocalDate receiptDate,
             double totalPrice
     ) {
-        setReservationDetails(reservationDetails, null, receiptDate, totalPrice);
+        // [Step 1] Update window title with room name and formatted total paid
+        String resolvedRoom = resolveRoomName(
+                reservationDetails != null ? reservationDetails.getSelectedRoomType() : null,
+                totalPrice
+        );
+        setTitle(String.format("Hotel Receipt - %s ($%.2f)", resolvedRoom, totalPrice));
     }
 
     public void setReservationDetails(

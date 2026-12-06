@@ -267,32 +267,29 @@ public class Payment_Details extends JPanel {
                 boolean success = selectedPaymentMethod.processPayment(totalPrice, card);
 
                 if (success) {
-                    JOptionPane.showMessageDialog(
-                            getParentComponent(),
-                            "Demo payment completed successfully (simulation only).",
-                            "Demo Payment",
-                            JOptionPane.INFORMATION_MESSAGE
-                    );
-
                     // ===== RECEIPT HANDOFF =====
                     String guestName = Objects.requireNonNull(
                             reservationDetails.getGuestName(),
                             "ReservationDetails guest name must not be null"
                     );
                     String receiptName = !guestName.isBlank() ? guestName : holderName;
-                    Receipt_UI receiptFrame = new Receipt_UI();
+                    // [Step 1] Pass owner window and bring receipt to front after returning to main panel
+                    Window owner = SwingUtilities.getWindowAncestor(pnlMAIN);
+                    Receipt_UI receiptFrame = new Receipt_UI(owner);
                     receiptFrame.setReservationDetails(
                             reservationDetails,
                             receiptName,
                             LocalDate.now(),
                             totalPrice
                     );
-                    receiptFrame.setVisible(true);
 
                     resetForm();
                     if (onPaymentSuccess != null) {
                         onPaymentSuccess.run();
                     }
+                    receiptFrame.setVisible(true);
+                    receiptFrame.toFront();
+                    receiptFrame.requestFocus();
                 }
 
             } catch (IllegalArgumentException ex) {

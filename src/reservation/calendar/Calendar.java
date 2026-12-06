@@ -15,7 +15,6 @@ import java.util.function.BiConsumer;
 import java.util.function.DoubleSupplier;
 
 public class Calendar {
-    // Bound by the GUI designer form (if present)
     private JLabel lMonth;
     private JButton btnNext;
     private JPanel pnlMain;
@@ -33,25 +32,20 @@ public class Calendar {
     private static final Color PAST_BG = MIST_SURFACE;
     private static final Color PAST_FG = new Color(110, 115, 120);
     private static final Color HOVER_BG = Color.decode("#96c6fa");
-    private static final Color ENDPOINT_BG = Color.decode("#003d7f"); // start / end day
-    private static final Color RANGE_BG = Color.decode("#96c6fa");    // days in between
+    private static final Color ENDPOINT_BG = Color.decode("#003d7f");
+    private static final Color RANGE_BG = Color.decode("#96c6fa");
 
-    /**
-     * Supplies the base price every time the calendar draws. Connect your own variable here
-     * with setBasePriceSupplier(...), then call refresh() whenever that variable changes.
-     */
     private DoubleSupplier basePriceSupplier = () -> 100.0;
 
     private YearMonth currentMonth;
-    private final YearMonth minMonth = YearMonth.now(); // can't navigate before this
+    private final YearMonth minMonth = YearMonth.now();
     private final List<Day> days = new ArrayList<>();
     private final JPanel pnlDays = new JPanel(new GridLayout(0, 7, 4, 4));
     private final JPanel rootPanel = new JPanel(new BorderLayout());
 
-    // Range selection
     private LocalDate startDate;
     private LocalDate endDate;
-    private int numberOfDays; // inclusive count of selected days (0 until a full range is picked)
+    private int numberOfDays;
     private BiConsumer<LocalDate, LocalDate> onRangeSelected;
 
     public Calendar() {
@@ -66,7 +60,6 @@ public class Calendar {
         this.basePriceSupplier = basePriceSupplier;
         this.currentMonth = YearMonth.now();
 
-        // Fallback components if not bound by the .form designer
         if (pnlMain == null) {
             pnlMain = new JPanel(new BorderLayout());
         }
@@ -157,47 +150,32 @@ public class Calendar {
 
     private void fireChanged() {
         if (onSelectionChanged != null) onSelectionChanged.run();
-
     }
 
-    /** Returns the full calendar panel so it can be embedded inside another JFrame or split layout. */
     public JPanel getRootPanel() {
         return rootPanel;
     }
 
-    // ------------------------------------------------------------------ pricing
-
-    /** Sets a fixed base price and refreshes the display. */
     public void setBasePrice(double basePrice) {
         this.basePriceSupplier = () -> basePrice;
         refresh();
         fireChanged();
     }
 
-    /**
-     * Connects a live base price, e.g. cal.setBasePriceSupplier(() -> room.getPricePerNight()).
-     * It is read each time the calendar redraws, so call refresh() after your variable changes.
-     */
     public void setBasePriceSupplier(DoubleSupplier supplier) {
         this.basePriceSupplier = supplier;
         refresh();
         fireChanged();
     }
 
-    /** Current base price as supplied by the connected variable. */
     public double getBasePrice() {
         return basePriceSupplier.getAsDouble();
     }
 
-    /** Redraws the current month so prices pick up the latest base price. */
     public void refresh() {
         showMonth(currentMonth);
     }
 
-    /**
-     * Total price of the selected range: sum of every selected day's price
-     * (weekend and holiday multipliers included). Returns 0 until a full range is picked.
-     */
     public double getTotalPrice() {
         if (startDate == null || endDate == null) return 0.0;
         double base = getBasePrice();
@@ -208,29 +186,22 @@ public class Calendar {
         return total;
     }
 
-    // ------------------------------------------------------------------ selection
-
-    /** Called once both a start and an end day have been picked. */
     public void setOnRangeSelected(BiConsumer<LocalDate, LocalDate> listener) {
         this.onRangeSelected = listener;
     }
 
-    /** First selected day, or null. */
     public LocalDate getStartDate() {
         return startDate;
     }
 
-    /** Last selected day, or null if only a start day is picked so far. */
     public LocalDate getEndDate() {
         return endDate;
     }
 
-    /** Number of selected days, counting both the start and end day. 0 until a full range is picked. */
     public int getNumberOfDays() {
         return numberOfDays;
     }
 
-    /** Clears the current selection. */
     public void clearSelection() {
         startDate = null;
         endDate = null;
@@ -238,12 +209,9 @@ public class Calendar {
         showMonth(currentMonth);
     }
 
-    // ------------------------------------------------------------------ drawing
-
-    /** Builds a Day for every date in the month and redraws the days panel. */
     public void showMonth(YearMonth month) {
         if (month.isBefore(minMonth)) {
-            month = minMonth; // never go before the current month
+            month = minMonth;
         }
         currentMonth = month;
         btnBack.setEnabled(currentMonth.isAfter(minMonth));
@@ -264,7 +232,6 @@ public class Calendar {
             pnlDays.add(l);
         }
 
-        // Sunday-first offset: Sunday = 0 ... Saturday = 6
         int offset = month.atDay(1).getDayOfWeek().getValue() % 7;
         for (int i = 0; i < offset; i++) {
             JLabel spacer = new JLabel();
@@ -273,7 +240,7 @@ public class Calendar {
         }
 
         LocalDate today = LocalDate.now();
-        double base = getBasePrice(); // read once per redraw
+        double base = getBasePrice();
         for (Day day : days) {
             pnlDays.add(createCell(day, today, base));
         }
@@ -282,7 +249,6 @@ public class Calendar {
         pnlDays.repaint();
     }
 
-    /** Creates one day cell: grayed out and inert if in the past, clickable otherwise. */
     private JLabel createCell(Day day, LocalDate today, double base) {
         LocalDate date = day.getDate();
         boolean isPast = date.isBefore(today);
@@ -298,7 +264,7 @@ public class Calendar {
             cell.setBackground(PAST_BG);
             cell.setForeground(PAST_FG);
             cell.setToolTipText("Unavailable");
-            return cell; // no listeners -> not clickable
+            return cell;
         }
 
         final Color normalBg = backgroundFor(day);
@@ -328,28 +294,22 @@ public class Calendar {
         return cell;
     }
 
-    /**
-     * Click logic:
-     *  - nothing picked, or a full range already picked  -> this day becomes the new start
-     *  - start picked, clicked day is after the start    -> it becomes the end (range selected)
-     *  - start picked, clicked day is on/before the start -> restart with this day as the start
-     */
+    // [One-day stay] Clicking a single day sets a 1-day stay; clicking a later day extends the range
     private void handleClick(LocalDate date) {
-        if (startDate == null || endDate != null || !date.isAfter(startDate)) {
+        if (startDate == null || date.isBefore(startDate) || (endDate != null && !startDate.equals(endDate))) {
             startDate = date;
-            endDate = null;
-            numberOfDays = 0;
-            showMonth(currentMonth);
-            fireChanged();
+            endDate = date;
+            numberOfDays = 1;
         } else {
             endDate = date;
             numberOfDays = (int) ChronoUnit.DAYS.between(startDate, endDate) + 1;
-            showMonth(currentMonth);
-            if (onRangeSelected != null) {
-                onRangeSelected.accept(startDate, endDate);
-            }
-            fireChanged();
         }
+
+        showMonth(currentMonth);
+        if (onRangeSelected != null) {
+            onRangeSelected.accept(startDate, endDate);
+        }
+        fireChanged();
     }
 
     private boolean isInSelection(LocalDate date) {

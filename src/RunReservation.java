@@ -66,6 +66,15 @@ public class RunReservation {
             roomAndCalendarPanel.add(roomList.getRootPanel(), BorderLayout.CENTER);
 
             final ContactInfoForm[] contactRef = new ContactInfoForm[1];
+            Runnable onPaymentComplete = () -> {
+                calendar.clearSelection();
+                updateTotal.run();
+                if (contactRef[0] != null) {
+                    contactRef[0].resetFormFields();
+                }
+                showPanel(roomAndCalendarPanel);
+            };
+
             contactRef[0] = new ContactInfoForm(
                     () -> showPanel(roomAndCalendarPanel),
                     () -> {
@@ -80,7 +89,7 @@ public class RunReservation {
                         );
                         Payment_Details paymentDetails = new Payment_Details(
                                 reservationDetails,
-                                () -> showPanel(roomAndCalendarPanel),
+                                onPaymentComplete,
                                 () -> showPanel(contactRef[0].getRootPanel()),
                                 () -> showPanel(roomAndCalendarPanel)
                         );
@@ -94,7 +103,32 @@ public class RunReservation {
                 updateTotal.run();
             });
 
-            roomList.setOnBookClicked(() -> showPanel(contactRef[0].getRootPanel()));
+            // [One-day & date validation] Require a room and at least 1 selected day before proceeding
+            roomList.setOnBookClicked(() -> {
+                if (roomList.getSelectedRoom() == null) {
+                    JOptionPane.showMessageDialog(
+                            mainFrame,
+                            "Please select an available room first.",
+                            "Room Not Selected",
+                            JOptionPane.WARNING_MESSAGE
+                    );
+                    return;
+                }
+
+                if (calendar.getStartDate() == null
+                        || calendar.getEndDate() == null
+                        || calendar.getNumberOfDays() < 1) {
+                    JOptionPane.showMessageDialog(
+                            mainFrame,
+                            "Please select your stay dates on the calendar before booking.",
+                            "Dates Not Selected",
+                            JOptionPane.WARNING_MESSAGE
+                    );
+                    return;
+                }
+
+                showPanel(contactRef[0].getRootPanel());
+            });
 
             mainFrame.setContentPane(roomAndCalendarPanel);
             mainFrame.setVisible(true);
