@@ -7,6 +7,13 @@ import java.util.ArrayList;
 import java.util.function.Consumer;
 
 public class RoomListPanel {
+    private static final Color BG_CHARCOAL = Color.decode("#343739");
+    private static final Color CALENDAR_BG = Color.decode("#484c50");
+    private static final Color MIST_BORDER = Color.decode("#cdd5d7");
+    private static final Color NAVY_ACCENT = Color.decode("#003d7f");
+    private static final Color SKY_ACCENT = Color.decode("#96c6fa");
+    private static final Color WHITE_SURFACE = Color.decode("#ffffff");
+    private static final Color INK_BLACK = Color.decode("#000000");
 
     // GUI Designer components
     private JPanel rootPanel;
@@ -30,6 +37,7 @@ public class RoomListPanel {
 
     // Constructor
     public RoomListPanel() {
+        initializeComponents();
 
         // Arrange room cards vertically
         roomContainer.setLayout(
@@ -68,6 +76,96 @@ public class RoomListPanel {
                 onBookClicked.run();
             }
         });
+    }
+
+    private void initializeComponents() {
+        rootPanel = new JPanel(new BorderLayout(12, 0));
+        rootPanel.setOpaque(true);
+        rootPanel.setBackground(BG_CHARCOAL);
+
+        headerPanel = new JPanel(new BorderLayout());
+        headerPanel.setOpaque(true);
+        headerPanel.setBackground(BG_CHARCOAL);
+        titleLabel = new JLabel("TEMPEST HOTEL");
+        titleLabel.setFont(new Font("Segoe UI Black", Font.BOLD, 20));
+        titleLabel.setForeground(WHITE_SURFACE);
+        titleLabel.setIconTextGap(5);
+        java.net.URL logoUrl = getClass().getResource("/reservation/room/tlogo.png");
+        if (logoUrl != null) {
+            ImageIcon rawIcon = new ImageIcon(logoUrl);
+            Image scaledImage = rawIcon.getImage().getScaledInstance(40, 28, Image.SCALE_SMOOTH);
+            titleLabel.setIcon(new ImageIcon(scaledImage));
+        }
+        headerPanel.add(titleLabel, BorderLayout.CENTER);
+
+        roomContainer = new JPanel();
+        roomContainer.setOpaque(true);
+        roomContainer.setBackground(BG_CHARCOAL);
+        roomScrollPane = new JScrollPane(roomContainer);
+        roomScrollPane.setOpaque(true);
+        roomScrollPane.setBorder(BorderFactory.createLineBorder(SKY_ACCENT));
+        roomScrollPane.getViewport().setOpaque(true);
+        roomScrollPane.getViewport().setBackground(BG_CHARCOAL);
+        roomScrollPane.setMinimumSize(new Dimension(0, 0));
+        roomScrollPane.setPreferredSize(new Dimension(0, 0));
+
+        calendarPnl = new JPanel(new BorderLayout());
+        calendarPnl.setOpaque(true);
+        calendarPnl.setBackground(CALENDAR_BG);
+        totalPnl = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        totalPnl.setOpaque(true);
+        totalPnl.setBackground(BG_CHARCOAL);
+        JLabel totalLabel = new JLabel("TotalPrice:");
+        totalLabel.setForeground(WHITE_SURFACE);
+        jlPrice = new JLabel("0");
+        jlPrice.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        jlPrice.setForeground(WHITE_SURFACE);
+        totalPnl.add(totalLabel);
+        totalPnl.add(jlPrice);
+        BOOKButton = new JButton("BOOK");
+        BOOKButton.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        BOOKButton.setBackground(NAVY_ACCENT);
+        BOOKButton.setForeground(WHITE_SURFACE);
+        BOOKButton.setFocusPainted(false);
+
+        JPanel detailsPanel = new JPanel(new GridBagLayout());
+        detailsPanel.setOpaque(false);
+        detailsPanel.setMinimumSize(new Dimension(0, 0));
+        detailsPanel.setPreferredSize(new Dimension(0, 0));
+        GridBagConstraints constraints = new GridBagConstraints();
+        constraints.gridx = 0;
+        constraints.fill = GridBagConstraints.BOTH;
+        constraints.weightx = 1;
+        constraints.weighty = 1;
+        constraints.insets = new Insets(0, 0, 12, 0);
+        detailsPanel.add(calendarPnl, constraints);
+        constraints.gridy = 1;
+        constraints.weighty = 0;
+        detailsPanel.add(totalPnl, constraints);
+        constraints.gridy = 2;
+        constraints.fill = GridBagConstraints.HORIZONTAL;
+        constraints.insets = new Insets(12, 0, 0, 0);
+        detailsPanel.add(BOOKButton, constraints);
+
+        JPanel contentPanel = new JPanel(new GridBagLayout());
+        contentPanel.setOpaque(false);
+
+        GridBagConstraints contentConstraints = new GridBagConstraints();
+        contentConstraints.gridy = 0;
+        contentConstraints.fill = GridBagConstraints.BOTH;
+        contentConstraints.weighty = 1;
+        contentConstraints.gridx = 0;
+        contentConstraints.weightx = 0.56;
+        contentConstraints.insets = new Insets(0, 0, 0, 20);
+        contentPanel.add(roomScrollPane, contentConstraints);
+
+        contentConstraints.gridx = 1;
+        contentConstraints.weightx = 0.44;
+        contentConstraints.insets = new Insets(0, 0, 0, 0);
+        contentPanel.add(detailsPanel, contentConstraints);
+
+        rootPanel.add(headerPanel, BorderLayout.NORTH);
+        rootPanel.add(contentPanel, BorderLayout.CENTER);
     }
 
     // Set what happens in Main when a room is selected (e.g., update the calendar price)
@@ -163,10 +261,11 @@ public class RoomListPanel {
 
         // Main card
         JPanel card = new JPanel(new BorderLayout(10, 10));
-
+        card.setOpaque(true);
+        card.setBackground(WHITE_SURFACE);
         card.setBorder(
                 BorderFactory.createCompoundBorder(
-                        BorderFactory.createLineBorder(Color.GRAY),
+                        BorderFactory.createLineBorder(MIST_BORDER, 1),
                         BorderFactory.createEmptyBorder(12, 12, 12, 12)
                 )
         );
@@ -174,9 +273,8 @@ public class RoomListPanel {
         // Room name
         JLabel nameLabel = new JLabel(room.getName());
 
-        nameLabel.setFont(
-                new Font("Arial", Font.BOLD, 18)
-        );
+        nameLabel.setFont(new Font("Segoe UI Black", Font.BOLD, 18));
+        nameLabel.setForeground(INK_BLACK);
 
         card.add(nameLabel, BorderLayout.NORTH);
 
@@ -184,24 +282,31 @@ public class RoomListPanel {
         JPanel infoPanel = new JPanel(
                 new GridLayout(1, 4, 10, 0)
         );
+        infoPanel.setOpaque(false);
 
-        infoPanel.add(new JLabel(room.getBedType()));
-        infoPanel.add(new JLabel(room.getCapacity()));
-        infoPanel.add(new JLabel(room.getRoomSize()));
-        infoPanel.add(new JLabel(
-                String.format("%.2f / night", room.getPricePerNight())
-        ));
+        JLabel bedLabel = new JLabel(room.getBedType());
+        JLabel capacityLabel = new JLabel(room.getCapacity());
+        JLabel sizeLabel = new JLabel(room.getRoomSize());
+        JLabel priceLabel = new JLabel(String.format("%.2f / night", room.getPricePerNight()));
+        for (JLabel label : new JLabel[]{bedLabel, capacityLabel, sizeLabel, priceLabel}) {
+            label.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+            label.setForeground(INK_BLACK);
+            infoPanel.add(label);
+        }
 
         // Description
         JPanel centerPanel = new JPanel(
                 new BorderLayout(5, 10)
         );
+        centerPanel.setOpaque(false);
 
         centerPanel.add(infoPanel, BorderLayout.NORTH);
 
         JLabel descriptionLabel = new JLabel(
                 "<html>" + room.getDescription() + "</html>"
         );
+        descriptionLabel.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        descriptionLabel.setForeground(INK_BLACK);
 
         centerPanel.add(
                 descriptionLabel,
@@ -214,12 +319,18 @@ public class RoomListPanel {
         JPanel bottomPanel = new JPanel(
                 new BorderLayout()
         );
+        bottomPanel.setOpaque(false);
 
         JLabel availabilityLabel = new JLabel(
                 room.isAvailable() ? "Available" : "Unavailable"
         );
+        availabilityLabel.setFont(new Font("Segoe UI", Font.BOLD, 13));
 
         JButton selectButton = new JButton("Select");
+        selectButton.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        selectButton.setBackground(NAVY_ACCENT);
+        selectButton.setForeground(WHITE_SURFACE);
+        selectButton.setFocusPainted(false);
 
         selectButton.setEnabled(room.isAvailable());
 
@@ -265,7 +376,7 @@ public class RoomListPanel {
 
         // Card dimensions
         card.setPreferredSize(
-                new Dimension(550, 150)
+                new Dimension(500, 150)
         );
 
         card.setMaximumSize(
