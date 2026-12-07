@@ -7,10 +7,13 @@ import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+import reservation.shared_designcomponents.CurrencyFormatter;
 
 import java.awt.Color;
 import java.io.BufferedWriter;
 import java.io.IOException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -142,7 +145,15 @@ public final class ReceiptExporter {
         if (receipt.pricingRows().isEmpty()) {
             return "Unavailable";
         }
-        return textValue(receipt.pricingRows().get(receipt.pricingRows().size() - 1).total());
+        BigDecimal total = BigDecimal.ZERO;
+        for (PricingRow row : receipt.pricingRows()) {
+            String amount = textValue(row.total()).replace(",", "");
+            if (amount.startsWith("P")) {
+                amount = amount.substring(1).trim();
+            }
+            total = total.add(new BigDecimal(amount));
+        }
+        return CurrencyFormatter.formatPeso(total.setScale(2, RoundingMode.HALF_UP));
     }
 
     private static String textValue(String value) {

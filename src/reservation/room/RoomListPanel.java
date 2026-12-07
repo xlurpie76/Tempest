@@ -94,20 +94,6 @@ public class RoomListPanel {
         rootPanel = new JPanel(new BorderLayout(12, 0));
         rootPanel.setBackground(BG_CHARCOAL);
 
-        JPanel header = new JPanel(new BorderLayout());
-        header.setBackground(BG_CHARCOAL);
-        JLabel title = new JLabel("TEMPEST HOTEL");
-        title.setFont(new Font("Segoe UI Black", Font.BOLD, 20));
-        title.setForeground(WHITE);
-
-        java.net.URL logoUrl = getClass().getResource("/reservation/room/tlogo.png");
-        if (logoUrl != null) {
-            Image image = new ImageIcon(logoUrl).getImage()
-                    .getScaledInstance(40, 28, Image.SCALE_SMOOTH);
-            title.setIcon(new ImageIcon(image));
-        }
-        header.add(title, BorderLayout.CENTER);
-
         roomContainer = new RoomCardContainer();
         roomContainer.setBackground(BG_CHARCOAL);
         roomScrollPane = new JScrollPane(roomContainer);
@@ -170,7 +156,6 @@ public class RoomListPanel {
         cc.insets = new Insets(0, 0, 0, 0);
         content.add(detailsPanel, cc);
 
-        rootPanel.add(header, BorderLayout.NORTH);
         rootPanel.add(content, BorderLayout.CENTER);
     }
 

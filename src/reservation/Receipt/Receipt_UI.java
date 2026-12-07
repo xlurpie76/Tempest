@@ -1,6 +1,7 @@
 package reservation.Receipt;
 
 import reservation.payment_details.ReservationDetails;
+import reservation.shared_designcomponents.CurrencyFormatter;
 import reservation.shared_designcomponents.FooterDecorator;
 
 import javax.swing.*;
@@ -272,7 +273,12 @@ public class Receipt_UI extends JFrame {
                 reservationDetails != null ? reservationDetails.getSelectedRoomType() : null,
                 totalPrice
         );
-        setTitle(String.format("Hotel Receipt - %s ($%.2f)", resolvedRoom, totalPrice));
+        setTitle(String.format(
+                Locale.ROOT,
+                "Hotel Receipt - %s (%s)",
+                resolvedRoom,
+                CurrencyFormatter.formatPeso(totalPrice)
+        ));
     }
 
     public void setReservationDetails(
@@ -300,12 +306,20 @@ public class Receipt_UI extends JFrame {
                 reservationDetails.getCheckOutDate(),
                 reservationDetails.getGuestAddress()
         );
-        setPricingSummary(
-                reservationDetails.getSelectedRoomType(),
-                totalPrice,
-                reservationDetails.getCheckInDate(),
-                reservationDetails.getCheckOutDate()
-        );
+        if (reservationDetails.getRoomCharges().isEmpty()) {
+            setPricingSummary(
+                    reservationDetails.getSelectedRoomType(),
+                    totalPrice,
+                    reservationDetails.getCheckInDate(),
+                    reservationDetails.getCheckOutDate()
+            );
+        } else {
+            setPricingSummary(
+                    reservationDetails.getRoomCharges(),
+                    reservationDetails.getCheckInDate(),
+                    reservationDetails.getCheckOutDate()
+            );
+        }
     }
 
     // ===== LOCAL RECEIPT EXPORT =====
@@ -446,6 +460,24 @@ public class Receipt_UI extends JFrame {
         double roundedTotal = Math.round(totalPrice * 100.0) / 100.0;
         String roomName = resolveRoomName(selectedRoomType, rawRoomPrice);
         addPricingRow(roomName, roomPrice, nights, roundedTotal);
+    }
+
+    private void setPricingSummary(
+            List<ReservationDetails.RoomCharge> roomCharges,
+            LocalDate checkInDate,
+            LocalDate checkOutDate
+    ) {
+        clearPricingRows();
+        int nights = (checkInDate != null && checkOutDate != null)
+                ? (int) Math.max(1, ChronoUnit.DAYS.between(checkInDate, checkOutDate))
+                : 1;
+        for (ReservationDetails.RoomCharge charge : roomCharges) {
+            double roundedTotal = Math.round(charge.totalPrice() * 100.0) / 100.0;
+            double averageNightlyPrice = roundedTotal / nights;
+            double roundedNightlyPrice = Math.round(averageNightlyPrice * 100.0) / 100.0;
+            String roomName = charge.roomName() + " #" + charge.roomNumber();
+            addPricingRow(roomName, roundedNightlyPrice, nights, roundedTotal);
+        }
     }
 
     static String resolveRoomName(String selectedRoomType, double pricePerNight) {
@@ -633,9 +665,8 @@ public class Receipt_UI extends JFrame {
         PricingTable.setSelectionForeground(Color.WHITE);
         PricingTable.setGridColor(TABLE_GRID_COLOR);
         PricingTable.setRowHeight(30);
-        PricingTable.setIntercellSpacing(new Dimension(0, 1));
-        PricingTable.setShowVerticalLines(true);
-        PricingTable.setShowHorizontalLines(true);
+        PricingTable.setIntercellSpacing(new Dimension(0, 0));
+        PricingTable.setShowGrid(false);
         PricingTable.setFillsViewportHeight(true);
         PricingTable.setFont(new Font("Segoe UI", Font.PLAIN, 13));
 
@@ -650,7 +681,10 @@ public class Receipt_UI extends JFrame {
         for (int column = 0; column < PricingTable.getColumnModel().getColumnCount(); column++) {
             final int alignment = pricingColumnAlignment(column);
             PricingTable.getColumnModel().getColumn(column)
-                    .setCellRenderer(createPricingCellRenderer(alignment));
+                    .setCellRenderer(createPricingCellRenderer(
+                            alignment,
+                            column == 1 || column == 3
+                    ));
         }
 
         Dimension paneSize = pricingPane.getPreferredSize();
@@ -702,7 +736,10 @@ public class Receipt_UI extends JFrame {
         return column == 3 ? SwingConstants.CENTER : pricingColumnAlignment(column);
     }
 
-    private static DefaultTableCellRenderer createPricingCellRenderer(int alignment) {
+    private static DefaultTableCellRenderer createPricingCellRenderer(
+            int alignment,
+            boolean currencyColumn
+    ) {
         return new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(
@@ -716,12 +753,18 @@ public class Receipt_UI extends JFrame {
                 Component cell = super.getTableCellRendererComponent(
                         table, value, isSelected, hasFocus, row, column
                 );
+                if (currencyColumn && value instanceof Number amount) {
+                    setText(CurrencyFormatter.formatPeso(amount));
+                }
                 if (!isSelected) {
                     cell.setBackground(row % 2 == 0 ? INPUT_BACKGROUND : PANEL_BACKGROUND);
                     cell.setForeground(TEXT_PRIMARY);
                 }
                 setHorizontalAlignment(alignment);
-                setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
+                setBorder(BorderFactory.createCompoundBorder(
+                        BorderFactory.createMatteBorder(0, 0, 1, 1, TABLE_GRID_COLOR),
+                        BorderFactory.createEmptyBorder(0, 10, 0, 10)
+                ));
                 return cell;
             }
         };

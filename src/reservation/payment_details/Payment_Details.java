@@ -3,6 +3,7 @@ package reservation.payment_details;
 import reservation.Receipt.*;
 import reservation.shared_designcomponents.FooterDecorator;
 import reservation.shared_designcomponents.TopNavigationBar;
+import reservation.shared_designcomponents.CurrencyFormatter;
 
 import javax.imageio.*;
 import javax.swing.*;
@@ -243,7 +244,7 @@ public class Payment_Details extends JPanel {
                 boolean selectFirstInvalidField = false;
 
                 if (holderName.isEmpty()) {
-                    setHolderNameError1("Please enter the cardholder name.");
+                    setHolderNameError1("Enter the cardholder name shown on the card.");
                     firstInvalidField = tfHolderName;
                 } else if (holderName.matches("\\d+")) {
                     setHolderNameError1("invalid name");
@@ -285,8 +286,10 @@ public class Payment_Details extends JPanel {
                 }
 
                 if (firstInvalidField != null) {
-                    firstInvalidField.requestFocus();
-                    if (selectFirstInvalidField) firstInvalidField.selectAll();
+                    if (!(firstInvalidField == tfHolderName && holderName.isEmpty())) {
+                        firstInvalidField.requestFocus();
+                        if (selectFirstInvalidField) firstInvalidField.selectAll();
+                    }
                     return;
                 }
 
@@ -452,7 +455,7 @@ public class Payment_Details extends JPanel {
         JPanel priceSummaryPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 4));
         priceSummaryPanel.setOpaque(false);
         priceSummaryPanel.add(new JLabel("Total Price to Pay:"));
-        jlPrice = new JLabel("$0.00");
+        jlPrice = new JLabel("P0.00");
         priceSummaryPanel.add(jlPrice);
         GridBagConstraints priceConstraints = new GridBagConstraints();
         priceConstraints.gridx = 0;
@@ -769,7 +772,7 @@ public class Payment_Details extends JPanel {
     public void setTotalPrice(double totalPrice) {
         this.totalPrice = totalPrice;
         if (jlPrice != null) {
-            jlPrice.setText(String.format("$%.2f", totalPrice));
+            jlPrice.setText(CurrencyFormatter.formatPeso(totalPrice));
         }
     }
 
@@ -969,7 +972,7 @@ public class Payment_Details extends JPanel {
 
     private String getFieldInput(JTextField field, String hint) {
         String value = field.getText().trim();
-        if (value.equals(hint) && field.getForeground().equals(HINT_GRAY)) {
+        if (value.equals(hint)) {
             return "";
         }
         return value;
@@ -985,9 +988,12 @@ public class Payment_Details extends JPanel {
         }
     }
 
-    private void hideErrorLabel(JLabel label, JTextField field) {
+    private void hideErrorLabel(JLabel label, JTextField field, String hint) {
         if (field != null) {
             styleInputField(field);
+            if (field.getText().trim().equals(hint)) {
+                field.setForeground(HINT_GRAY);
+            }
         }
         if (label != null) label.setVisible(false);
     }
@@ -1009,10 +1015,10 @@ public class Payment_Details extends JPanel {
     }
 
     private void clearAllErrors() {
-        hideErrorLabel(HolderNameError1, tfHolderName);
-        hideErrorLabel(CdNumError1, tfCnumber);
-        hideErrorLabel(ExpiryDateError1, textField3);
-        hideErrorLabel(CVVHolderError1, textField4);
+        hideErrorLabel(HolderNameError1, tfHolderName, NAME_HINT);
+        hideErrorLabel(CdNumError1, tfCnumber, CARD_HINT);
+        hideErrorLabel(ExpiryDateError1, textField3, EXPIRY_HINT);
+        hideErrorLabel(CVVHolderError1, textField4, CVV_HINT);
     }
 
     // ===== STANDALONE PREVIEW =====

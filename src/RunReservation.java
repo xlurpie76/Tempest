@@ -1,11 +1,15 @@
 import reservation.calendar.Calendar;
 import reservation.calendar.Day;
+import reservation.about_usPage.AboutUs;
 import reservation.contact.ContactInfoForm;
 import reservation.payment_details.Payment_Details;
 import reservation.payment_details.ReservationDetails;
 import reservation.persistence.ReservationDatabase;
 import reservation.persistence.ReservationRecord;
+import reservation.room.Room;
 import reservation.room.RoomListPanel;
+import reservation.shared_designcomponents.FooterDecorator;
+import reservation.shared_designcomponents.TopNavigationBar;
 
 import javax.swing.*;
 import java.awt.*;
@@ -18,7 +22,7 @@ public class RunReservation {
     private static JFrame mainFrame;
 
     public static void showPanel(JPanel panel) {
-        mainFrame.setContentPane(panel);
+        mainFrame.setContentPane(new FooterDecorator(panel));
         mainFrame.setSize(BOOKING_WINDOW_SIZE);
         mainFrame.setLocationRelativeTo(null);
         mainFrame.revalidate();
@@ -31,7 +35,7 @@ public class RunReservation {
                 .getMaximumWindowBounds();
         int width = Math.min(BOOKING_WINDOW_SIZE.width, bounds.width);
         int height = Math.min(
-                Math.max(BOOKING_WINDOW_SIZE.height, panel.getPreferredSize().height + 40),
+                Math.max(BOOKING_WINDOW_SIZE.height, panel.getPreferredSize().height + 88),
                 bounds.height
         );
         mainFrame.setSize(width, height);
@@ -91,7 +95,44 @@ public class RunReservation {
             );
             roomAndCalendarPanel.add(roomList.getRootPanel(), BorderLayout.CENTER);
 
+            final JPanel[] roomSelectionScreen = new JPanel[1];
+            final JPanel[] aboutScreen = new JPanel[1];
+            final JPanel[] currentScreen = new JPanel[1];
+            final JPanel[] previousScreen = new JPanel[1];
+            Runnable onHome = () -> {
+                currentScreen[0] = roomSelectionScreen[0];
+                showPanel(roomSelectionScreen[0]);
+            };
+            Runnable onAbout = () -> {
+                if (aboutScreen[0] == null) {
+                    throw new IllegalStateException("The About Us screen is not initialized.");
+                }
+                if (currentScreen[0] != aboutScreen[0]) {
+                    previousScreen[0] = currentScreen[0];
+                }
+                currentScreen[0] = aboutScreen[0];
+                showPanel(aboutScreen[0]);
+            };
+            roomSelectionScreen[0] = createNavigableScreen(
+                    roomAndCalendarPanel,
+                    TopNavigationBar.ActivePage.HOME,
+                    onHome,
+                    onAbout
+            );
+            aboutScreen[0] = new AboutUs(
+                    onHome,
+                    () -> {
+                        JPanel destination = previousScreen[0] != null
+                                ? previousScreen[0]
+                                : roomSelectionScreen[0];
+                        currentScreen[0] = destination;
+                        showPanel(destination);
+                    },
+                    onAbout
+            ).getRootPanel();
+
             final ContactInfoForm[] contactRef = new ContactInfoForm[1];
+            final JPanel[] contactScreen = new JPanel[1];
 
             Runnable onPaymentComplete = () -> {
                 List<RoomListPanel.SelectedRoom> selections = roomList.getSelectedRooms();
@@ -139,31 +180,62 @@ public class RunReservation {
                 if (contactRef[0] != null) {
                     contactRef[0].resetFormFields();
                 }
-                showPanel(roomAndCalendarPanel);
+                currentScreen[0] = roomSelectionScreen[0];
+                showPanel(roomSelectionScreen[0]);
             };
 
             contactRef[0] = new ContactInfoForm(
-                    () -> showPanel(roomAndCalendarPanel),
                     () -> {
+                        currentScreen[0] = roomSelectionScreen[0];
+                        showPanel(roomSelectionScreen[0]);
+                    },
+                    () -> {
+                        LocalDate checkIn = calendar.getStartDate();
+                        LocalDate checkOut = calendar.getEndDate();
+                        List<ReservationDetails.RoomCharge> roomCharges = new ArrayList<>();
+                        for (RoomListPanel.SelectedRoom selection : roomList.getSelectedRooms()) {
+                            Room room = selection.getRoom();
+                            roomCharges.add(new ReservationDetails.RoomCharge(
+                                    room.getName(),
+                                    selection.getRoomNumber(),
+                                    calculateRoomTotal(
+                                            room.getPricePerNight(),
+                                            checkIn,
+                                            checkOut
+                                    )
+                            ));
+                        }
                         ReservationDetails details = new ReservationDetails(
                                 contactRef[0].getFullName(),
                                 contactRef[0].getPhoneNum(),
                                 contactRef[0].getEmailAdd(),
                                 contactRef[0].getLocationAddress(),
                                 roomList.getSelectionSummary(),
-                                calendar.getStartDate(),
-                                calendar.getEndDate()
+                                checkIn,
+                                checkOut,
+                                roomCharges
                         );
 
                         Payment_Details payment = new Payment_Details(
                                 details,
                                 onPaymentComplete,
-                                () -> showPanel(contactRef[0].getRootPanel()),
-                                () -> showPanel(roomAndCalendarPanel)
+                                () -> {
+                                    currentScreen[0] = contactScreen[0];
+                                    showPanel(contactScreen[0]);
+                                },
+                                onHome,
+                                onAbout
                         );
                         payment.setTotalPrice(calendar.getTotalPrice());
+                        currentScreen[0] = payment.getRootPanel();
                         showPaymentPanel(payment.getRootPanel());
                     }
+            );
+            contactScreen[0] = createNavigableScreen(
+                    contactRef[0].getRootPanel(),
+                    TopNavigationBar.ActivePage.NONE,
+                    onHome,
+                    onAbout
             );
 
             roomList.setOnBookClicked(() -> {
@@ -191,11 +263,25 @@ public class RunReservation {
                     return;
                 }
 
-                showPanel(contactRef[0].getRootPanel());
+                currentScreen[0] = contactScreen[0];
+                showPanel(contactScreen[0]);
             });
 
-            mainFrame.setContentPane(roomAndCalendarPanel);
+            currentScreen[0] = roomSelectionScreen[0];
+            showPanel(roomSelectionScreen[0]);
             mainFrame.setVisible(true);
         });
+    }
+
+    private static JPanel createNavigableScreen(
+            JPanel content,
+            TopNavigationBar.ActivePage activePage,
+            Runnable onHome,
+            Runnable onAbout
+    ) {
+        JPanel screen = new JPanel(new BorderLayout());
+        screen.add(new TopNavigationBar(onHome, onAbout, activePage), BorderLayout.NORTH);
+        screen.add(content, BorderLayout.CENTER);
+        return screen;
     }
 }

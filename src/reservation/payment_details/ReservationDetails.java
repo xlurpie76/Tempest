@@ -1,8 +1,15 @@
 package reservation.payment_details;
 
 import java.time.LocalDate;
+import java.util.List;
 
 public final class ReservationDetails {
+    public record RoomCharge(String roomName, int roomNumber, double totalPrice) {
+        public RoomCharge {
+            roomName = roomName != null ? roomName : "";
+        }
+    }
+
     private final String guestName;
     private final String guestPhone;
     private final String guestEmail;
@@ -10,6 +17,7 @@ public final class ReservationDetails {
     private final String selectedRoomType;
     private final LocalDate checkInDate;
     private final LocalDate checkOutDate;
+    private final List<RoomCharge> roomCharges;
 
     public ReservationDetails(
             String guestName,
@@ -20,6 +28,28 @@ public final class ReservationDetails {
             LocalDate checkInDate,
             LocalDate checkOutDate
     ) {
+        this(
+                guestName,
+                guestPhone,
+                guestEmail,
+                guestAddress,
+                selectedRoomType,
+                checkInDate,
+                checkOutDate,
+                List.of()
+        );
+    }
+
+    public ReservationDetails(
+            String guestName,
+            String guestPhone,
+            String guestEmail,
+            String guestAddress,
+            String selectedRoomType,
+            LocalDate checkInDate,
+            LocalDate checkOutDate,
+            List<RoomCharge> roomCharges
+    ) {
         this.guestName = guestName != null ? guestName : "";
         this.guestPhone = guestPhone != null ? guestPhone : "";
         this.guestEmail = guestEmail != null ? guestEmail : "";
@@ -27,6 +57,7 @@ public final class ReservationDetails {
         this.selectedRoomType = selectedRoomType != null ? selectedRoomType : "";
         this.checkInDate = checkInDate;
         this.checkOutDate = checkOutDate;
+        this.roomCharges = List.copyOf(roomCharges);
     }
 
     static ReservationDetails empty() {
@@ -59,5 +90,9 @@ public final class ReservationDetails {
 
     public LocalDate getCheckOutDate() {
         return checkOutDate;
+    }
+
+    public List<RoomCharge> getRoomCharges() {
+        return roomCharges;
     }
 }
