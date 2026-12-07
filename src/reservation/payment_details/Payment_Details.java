@@ -3,7 +3,6 @@ package reservation.payment_details;
 import reservation.Receipt.*;
 import reservation.shared_designcomponents.FooterDecorator;
 import reservation.shared_designcomponents.TopNavigationBar;
-import reservation.shared_designcomponents.CurrencyFormatter;
 
 import javax.imageio.*;
 import javax.swing.*;
@@ -244,10 +243,10 @@ public class Payment_Details extends JPanel {
                 boolean selectFirstInvalidField = false;
 
                 if (holderName.isEmpty()) {
-                    setHolderNameError1("Enter the cardholder name shown on the card.");
+                    setHolderNameError1("Please enter the cardholder name.");
                     firstInvalidField = tfHolderName;
                 } else if (holderName.matches("\\d+")) {
-                    setHolderNameError1("invalid name");
+                    setHolderNameError1("Invalid name");
                     firstInvalidField = tfHolderName;
                     selectFirstInvalidField = true;
                 }
@@ -286,10 +285,8 @@ public class Payment_Details extends JPanel {
                 }
 
                 if (firstInvalidField != null) {
-                    if (!(firstInvalidField == tfHolderName && holderName.isEmpty())) {
-                        firstInvalidField.requestFocus();
-                        if (selectFirstInvalidField) firstInvalidField.selectAll();
-                    }
+                    firstInvalidField.requestFocus();
+                    if (selectFirstInvalidField) firstInvalidField.selectAll();
                     return;
                 }
 
@@ -455,7 +452,7 @@ public class Payment_Details extends JPanel {
         JPanel priceSummaryPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 4));
         priceSummaryPanel.setOpaque(false);
         priceSummaryPanel.add(new JLabel("Total Price to Pay:"));
-        jlPrice = new JLabel("P0.00");
+        jlPrice = new JLabel("$0.00");
         priceSummaryPanel.add(jlPrice);
         GridBagConstraints priceConstraints = new GridBagConstraints();
         priceConstraints.gridx = 0;
@@ -689,17 +686,22 @@ public class Payment_Details extends JPanel {
         }
     }
 
-    private void styleInputField(JTextField field) {
+    private void applyInputFieldBorder(JTextField field, Border border) {
         field.setBackground(INPUT_BACKGROUND);
-        field.setForeground(TEXT_PRIMARY);
         field.setCaretColor(ACCENT_BLUE);
         field.setSelectionColor(new Color(45, 93, 150));
         field.setSelectedTextColor(Color.WHITE);
         field.setFont(new Font("Segoe UI", Font.PLAIN, 14));
         field.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(NORMAL_BORDER_COLOR, 1),
+                border,
                 BorderFactory.createEmptyBorder(7, 10, 7, 10)
         ));
+    }
+
+    private void styleInputField(JTextField field) {
+        applyInputFieldBorder(field, BorderFactory.createLineBorder(NORMAL_BORDER_COLOR, 1));
+        boolean showingHint = Boolean.TRUE.equals(field.getClientProperty("showingHint"));
+        field.setForeground(showingHint ? HINT_GRAY : TEXT_PRIMARY);
     }
 
     private void styleButton(JButton button) {
@@ -714,6 +716,12 @@ public class Payment_Details extends JPanel {
                 BorderFactory.createLineBorder(NORMAL_BORDER_COLOR, 1),
                 BorderFactory.createEmptyBorder(7, 12, 7, 12)
         ));
+    }
+
+    private void setPlaceholderText(JTextField field, String hint) {
+        field.putClientProperty("showingHint", true);
+        field.setText(hint);
+        field.setForeground(HINT_GRAY);
     }
 
     // ===== PAYMENT-METHOD SELECTION STATE =====
@@ -772,7 +780,7 @@ public class Payment_Details extends JPanel {
     public void setTotalPrice(double totalPrice) {
         this.totalPrice = totalPrice;
         if (jlPrice != null) {
-            jlPrice.setText(CurrencyFormatter.formatPeso(totalPrice));
+            jlPrice.setText(String.format("$%.2f", totalPrice));
         }
     }
 
@@ -785,9 +793,9 @@ public class Payment_Details extends JPanel {
         selectedPaymentMethod = null;
         setPaymentMethodButtonState(null);
         clearAllErrors();
-        setupPlaceholder(tfHolderName, NAME_HINT);
-        setupPlaceholder(tfCnumber, CARD_HINT);
-        setupPlaceholder(textField3, EXPIRY_HINT);
+        setPlaceholderText(tfHolderName, NAME_HINT);
+        setPlaceholderText(tfCnumber, CARD_HINT);
+        setPlaceholderText(textField3, EXPIRY_HINT);
         showCvvHint();
     }
 
@@ -798,7 +806,8 @@ public class Payment_Details extends JPanel {
         textField4.addFocusListener(new FocusAdapter() {
             @Override
             public void focusGained(FocusEvent e) {
-                if (actualCvvDigits.isEmpty() && textField4.getForeground().equals(HINT_GRAY)) {
+                if (actualCvvDigits.isEmpty() && Boolean.TRUE.equals(textField4.getClientProperty("showingHint"))) {
+                    textField4.putClientProperty("showingHint", false);
                     setCvvDisplay("");
                     textField4.setForeground(TEXT_PRIMARY);
                 }
@@ -815,6 +824,7 @@ public class Payment_Details extends JPanel {
 
     private void showCvvHint() {
         actualCvvDigits = "";
+        textField4.putClientProperty("showingHint", true);
         setCvvDisplay(CVV_HINT);
         textField4.setForeground(HINT_GRAY);
     }
@@ -845,9 +855,7 @@ public class Payment_Details extends JPanel {
                 }
 
                 if (candidate.equals(CVV_HINT)) {
-                    actualCvvDigits = "";
-                    setCvvDisplay(CVV_HINT);
-                    field.setForeground(HINT_GRAY);
+                    showCvvHint();
                     return;
                 }
 
@@ -864,6 +872,7 @@ public class Payment_Details extends JPanel {
                             digitIndex++;
                         }
                     } else {
+                        // Reject non-digit, non-mask characters (such as typing over hint text)
                         return;
                     }
                 }
@@ -873,10 +882,10 @@ public class Payment_Details extends JPanel {
                 }
 
                 actualCvvDigits = nextDigits.toString();
-                String masked = maskDigits(actualCvvDigits);
-
-                setCvvDisplay(masked);
-                field.setForeground(TEXT_PRIMARY);
+                boolean hasDigits = !actualCvvDigits.isEmpty();
+                textField4.putClientProperty("showingHint", !hasDigits && !textField4.isFocusOwner());
+                setCvvDisplay(hasDigits ? maskDigits(actualCvvDigits) : (textField4.isFocusOwner() ? "" : CVV_HINT));
+                textField4.setForeground(hasDigits || textField4.isFocusOwner() ? TEXT_PRIMARY : HINT_GRAY);
             }
 
             @Override
@@ -948,13 +957,13 @@ public class Payment_Details extends JPanel {
     }
 
     private void setupPlaceholder(JTextField field, String hint) {
-        field.setText(hint);
-        field.setForeground(HINT_GRAY);
+        setPlaceholderText(field, hint);
 
         field.addFocusListener(new FocusAdapter() {
             @Override
             public void focusGained(FocusEvent e) {
-                if (field.getText().equals(hint) && field.getForeground().equals(HINT_GRAY)) {
+                if (Boolean.TRUE.equals(field.getClientProperty("showingHint"))) {
+                    field.putClientProperty("showingHint", false);
                     field.setText("");
                     field.setForeground(TEXT_PRIMARY);
                 }
@@ -963,16 +972,16 @@ public class Payment_Details extends JPanel {
             @Override
             public void focusLost(FocusEvent e) {
                 if (field.getText().trim().isEmpty()) {
-                    field.setText(hint);
-                    field.setForeground(HINT_GRAY);
+                    setPlaceholderText(field, hint);
                 }
             }
         });
     }
 
+
     private String getFieldInput(JTextField field, String hint) {
         String value = field.getText().trim();
-        if (value.equals(hint)) {
+        if (Boolean.TRUE.equals(field.getClientProperty("showingHint")) || value.equals(hint)) {
             return "";
         }
         return value;
@@ -980,7 +989,9 @@ public class Payment_Details extends JPanel {
 
     // ===== VALIDATION FEEDBACK =====
     private void showErrorLabel(JLabel label, JTextField field, String message) {
-        if (field != null) field.setBorder(BorderFactory.createLineBorder(ERROR_RED, 2));
+        if (field != null) {
+            applyInputFieldBorder(field, BorderFactory.createLineBorder(ERROR_RED, 2));
+        }
         if (label != null) {
             label.setForeground(ERROR_RED);
             label.setText(message);
@@ -988,12 +999,11 @@ public class Payment_Details extends JPanel {
         }
     }
 
-    private void hideErrorLabel(JLabel label, JTextField field, String hint) {
+
+
+    private void hideErrorLabel(JLabel label, JTextField field) {
         if (field != null) {
             styleInputField(field);
-            if (field.getText().trim().equals(hint)) {
-                field.setForeground(HINT_GRAY);
-            }
         }
         if (label != null) label.setVisible(false);
     }
@@ -1015,10 +1025,10 @@ public class Payment_Details extends JPanel {
     }
 
     private void clearAllErrors() {
-        hideErrorLabel(HolderNameError1, tfHolderName, NAME_HINT);
-        hideErrorLabel(CdNumError1, tfCnumber, CARD_HINT);
-        hideErrorLabel(ExpiryDateError1, textField3, EXPIRY_HINT);
-        hideErrorLabel(CVVHolderError1, textField4, CVV_HINT);
+        hideErrorLabel(HolderNameError1, tfHolderName);
+        hideErrorLabel(CdNumError1, tfCnumber);
+        hideErrorLabel(ExpiryDateError1, textField3);
+        hideErrorLabel(CVVHolderError1, textField4);
     }
 
     // ===== STANDALONE PREVIEW =====
