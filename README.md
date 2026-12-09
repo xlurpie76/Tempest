@@ -12,10 +12,8 @@ A reservation reservation system that allows guests to browse available rooms, s
 - > If there is Maven Option, click it and press sync, top option. Add as  
     Maven Project will automatically sync.
 
-**Actors:** (not yet implemented im pretty sure?)
+**Actors:**
 - Guests 
-- Hotel Staff
-- Admin
 
 **Use Cases:**
 - Search and browse available rooms
