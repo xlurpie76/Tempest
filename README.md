@@ -47,11 +47,16 @@ reservation.RoomPanel Selection → Date Selection → Contact Information Form 
 Structural :
 Decorator — `FooterDecorator` adds the shared footer around existing screens.
 
+Facade — `BookingFacade` prepares booking charges and persists confirmed reservations, keeping that workflow out of the Swing coordinator and lessening the 
+          the strain on the runReservation.java Class/File.
+
 Creational :
-Simple Factory — `PaymentMethodFactory` creates the selected payment strategy. It is a simple factory, not the GoF Factory Method or Abstract Factory.
+Simple Factory — `PaymentMethodFactory` creates the selected payment strategy.
 
 Behavioral :
 Strategy — payment implementations share a `Payment` interface and can be selected at runtime.
+
+
 
 
 ## Project Description
