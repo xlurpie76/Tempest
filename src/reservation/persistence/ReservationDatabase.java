@@ -9,13 +9,19 @@ import java.util.Set;
 
 public class ReservationDatabase {
     private static final String DB_URL = "jdbc:sqlite:tempest_hotel.db";
+    private final String databaseUrl;
 
     public ReservationDatabase() {
+        this(DB_URL);
+    }
+
+    ReservationDatabase(String databaseUrl) {
+        this.databaseUrl = databaseUrl;
         initializeDatabase();
     }
 
     private Connection connect() throws SQLException {
-        return DriverManager.getConnection(DB_URL);
+        return DriverManager.getConnection(databaseUrl);
     }
 
     private void initializeDatabase() {
@@ -71,6 +77,10 @@ public class ReservationDatabase {
             LocalDate checkIn,
             LocalDate checkOut
     ) throws SQLException {
+        if (!DemoAvailabilitySchedule.isRoomAvailableForStay(roomNumber, checkIn, checkOut)) {
+            return false;
+        }
+
         String sql = "SELECT check_in, check_out FROM reservations WHERE room_number = ?";
 
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -80,6 +90,7 @@ public class ReservationDatabase {
                 while (results.next()) {
                     LocalDate existingStart = LocalDate.parse(results.getString("check_in"));
                     LocalDate existingEnd = LocalDate.parse(results.getString("check_out"));
+                    // Availability checks include both the check-in and check-out dates.
                     boolean overlaps = !checkOut.isBefore(existingStart)
                             && !checkIn.isAfter(existingEnd);
                     if (overlaps) {

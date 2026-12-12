@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.Locale;
 
 public class Receipt_UI extends JFrame {
-    // ===== RECEIPT FORMATTING AND THEME =====
+    // Set the date format and colors used by the receipt.
     private static final String UNAVAILABLE = "unavailable";
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("MMMM d, yyyy");
     private static final Color BACKGROUND = new Color(11, 18, 32);
@@ -34,7 +34,7 @@ public class Receipt_UI extends JFrame {
     private static final Color TEXT_SECONDARY = new Color(139, 148, 158);
     private static final int PRICING_PANE_HEIGHT = 120;
 
-    // ===== FORM BINDINGS =====
+    // These components are connected to the receipt form.
     private JPanel pnlMain;
     private JLabel HRlabel;
     private JPanel Wholepnl;
@@ -42,7 +42,7 @@ public class Receipt_UI extends JFrame {
     private JPanel JColorBg1;
     private JLabel billToLabel;
 
-    // Static section/heading labels
+    // These labels mark fixed sections of the receipt.
     private JLabel Namejbl;
     private JLabel contactjbl;
     private JLabel cInjlb;
@@ -50,7 +50,7 @@ public class Receipt_UI extends JFrame {
     private JLabel emjbl;
     private JLabel cOjbl;
 
-    // Dynamic placeholder labels bound from Receipt_UI.form
+    // These labels are filled with reservation details.
     private JLabel nmplder;
     private JLabel contactplder;
     private JLabel Emlplder;
@@ -65,10 +65,10 @@ public class Receipt_UI extends JFrame {
     private DefaultTableModel pricingTableModel;
     private JButton downloadReceiptButton;
 
-    // ===== RECEIPT WINDOW SETUP =====
+    // Set up the receipt window.
     public Receipt_UI() {
         setTitle("Hotel Receipt");
-        // IntelliJ's form compiler binds these fields; Maven javac does not.
+        // Initialize the form components when the IDE-generated bindings are unavailable.
         if (pnlMain == null) {
             initializeFormComponents();
         }
@@ -207,7 +207,7 @@ public class Receipt_UI extends JFrame {
         Wholepnl.add(component, constraints);
     }
 
-    // ===== GUEST AND RESERVATION DETAILS =====
+    // Provide access to the receipt panel and its reservation details.
     public JPanel getRootPanel() {
         return pnlMain;
     }
@@ -268,7 +268,7 @@ public class Receipt_UI extends JFrame {
             LocalDate receiptDate,
             double totalPrice
     ) {
-        // [Step 1] Update window title with room name and formatted total paid
+        // Show the room type and total in the receipt window title.
         String resolvedRoom = resolveRoomName(
                 reservationDetails != null ? reservationDetails.getSelectedRoomType() : null,
                 totalPrice
@@ -322,7 +322,7 @@ public class Receipt_UI extends JFrame {
         }
     }
 
-    // ===== LOCAL RECEIPT EXPORT =====
+    // Let the guest save the receipt as a PDF or text file.
     private void chooseReceiptSavePath() {
         JFileChooser chooser = new JFileChooser();
         chooser.setDialogTitle("Save receipt");
@@ -440,7 +440,7 @@ public class Receipt_UI extends JFrame {
         return new File(file.getAbsolutePath() + extension);
     }
 
-    // ===== PRICING SUMMARY AND ROOM NAME =====
+    // Prepare the room pricing summary.
     public void setPricingSummary(double totalPrice, LocalDate checkInDate, LocalDate checkOutDate) {
         setPricingSummary(null, totalPrice, checkInDate, checkOutDate);
     }
@@ -511,7 +511,7 @@ public class Receipt_UI extends JFrame {
         return roomNames[bestIndex];
     }
 
-    // ===== PRICING TABLE DATA =====
+    // Build the receipt pricing table.
     private void initPricingTable() {
         if (PricingTable == null) {
             return;
@@ -552,7 +552,7 @@ public class Receipt_UI extends JFrame {
         return pricingTableModel;
     }
 
-    // ===== RECEIPT HEADER AND BACKGROUND =====
+    // Apply the receipt header and theme.
     private void applyReceiptTheme() {
         pnlMain.setBackground(BACKGROUND);
         Wholepnl.setBackground(PANEL_BACKGROUND);
@@ -657,7 +657,7 @@ public class Receipt_UI extends JFrame {
         });
     }
 
-    // ===== PRICING TABLE RENDERERS AND STYLE =====
+    // Style the pricing table and its renderers.
     private void stylePricingTable() {
         PricingTable.setBackground(INPUT_BACKGROUND);
         PricingTable.setForeground(TEXT_PRIMARY);
@@ -770,7 +770,7 @@ public class Receipt_UI extends JFrame {
         };
     }
 
-    // ===== FORMATTING HELPERS =====
+    // Format receipt dates and missing values.
     private String formatDate(LocalDate date) {
         return date != null ? date.format(DATE_FORMATTER) : UNAVAILABLE;
     }
@@ -779,7 +779,7 @@ public class Receipt_UI extends JFrame {
         return (value != null && !value.trim().isEmpty()) ? value.trim() : UNAVAILABLE;
     }
 
-    // ===== STANDALONE PREVIEW =====
+    // Open a standalone preview of the receipt.
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             Receipt_UI receipt = new Receipt_UI();

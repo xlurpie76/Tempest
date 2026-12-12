@@ -29,6 +29,15 @@ public final class ReceiptExporter {
     private static final float FIRST_PAGE_ROW_TOP = 434;
     private static final float FOLLOWING_PAGE_ROW_TOP = 692;
     private static final float ROW_BOTTOM_LIMIT = 115;
+    private static final float ROOM_COLUMN_X = 50;
+    private static final float ROOM_COLUMN_WIDTH = 194;
+    private static final float PRICE_COLUMN_LEFT = 256;
+    private static final float PRICE_COLUMN_RIGHT = 330;
+    private static final float NIGHTS_COLUMN_LEFT = 354;
+    private static final float NIGHTS_COLUMN_RIGHT = 444;
+    private static final float TOTAL_COLUMN_LEFT = 468;
+    private static final float TOTAL_COLUMN_RIGHT = 562;
+    private static final float[] COLUMN_DIVIDERS = {250, 342, 456};
 
     private static final Color NAVY = new Color(17, 28, 46);
     private static final Color BLUE = new Color(56, 139, 253);
@@ -189,10 +198,10 @@ public final class ReceiptExporter {
     }
 
     private static RowLayout layoutRow(PricingRow row, PDFont font) throws IOException {
-        List<String> room = wrapText(font, row.roomType(), 10, 204);
-        List<String> price = wrapText(font, row.price(), 10, 84);
-        List<String> nights = wrapText(font, row.nightsStayed(), 10, 76);
-        List<String> total = wrapText(font, row.total(), 10, 94);
+        List<String> room = wrapText(font, row.roomType(), 10, ROOM_COLUMN_WIDTH);
+        List<String> price = wrapText(font, row.price(), 10, PRICE_COLUMN_RIGHT - PRICE_COLUMN_LEFT);
+        List<String> nights = wrapText(font, row.nightsStayed(), 10, NIGHTS_COLUMN_RIGHT - NIGHTS_COLUMN_LEFT);
+        List<String> total = wrapText(font, row.total(), 10, TOTAL_COLUMN_RIGHT - TOTAL_COLUMN_LEFT);
         int lineCount = Math.max(Math.max(room.size(), price.size()), Math.max(nights.size(), total.size()));
         return new RowLayout(room, price, nights, total, Math.max(28, lineCount * 12 + 10));
     }
@@ -233,10 +242,15 @@ public final class ReceiptExporter {
         float height = 26;
         float bottom = top - height;
         fillRect(content, NAVY, CONTENT_LEFT, bottom, CONTENT_WIDTH, height);
-        drawText(content, bold, 9, 50, bottom + 9, "Room Type", Color.WHITE);
-        drawTextRight(content, bold, 9, 352, bottom + 9, "Price", Color.WHITE);
-        drawText(content, bold, 9, 369, bottom + 9, "Nights Stayed", Color.WHITE);
-        drawTextRight(content, bold, 9, 562, bottom + 9, "Total", Color.WHITE);
+        drawText(content, bold, 9, ROOM_COLUMN_X, bottom + 9, "Room Type", Color.WHITE);
+        drawTextCentered(content, bold, 9, columnCenter(PRICE_COLUMN_LEFT, PRICE_COLUMN_RIGHT),
+                bottom + 9, "Price", Color.WHITE);
+        drawTextCentered(content, bold, 9, columnCenter(NIGHTS_COLUMN_LEFT, NIGHTS_COLUMN_RIGHT),
+                bottom + 9, "Nights Stayed", Color.WHITE);
+        drawTextRight(content, bold, 9, TOTAL_COLUMN_RIGHT, bottom + 9, "Total", Color.WHITE);
+        for (float divider : COLUMN_DIVIDERS) {
+            strokeVerticalLine(content, new Color(91, 108, 132), divider, top, bottom);
+        }
         return bottom;
     }
 
@@ -250,12 +264,16 @@ public final class ReceiptExporter {
         float bottom = top - row.height();
         fillRect(content, rowIndex % 2 == 0 ? LIGHT_ROW : PALE_BLUE, CONTENT_LEFT, bottom, CONTENT_WIDTH, row.height());
         strokeRect(content, GRID, CONTENT_LEFT, bottom, CONTENT_WIDTH, row.height());
+        for (float divider : COLUMN_DIVIDERS) {
+            strokeVerticalLine(content, GRID, divider, top, bottom);
+        }
 
         float textTop = top - 13;
-        drawLines(content, regular, 10, 50, textTop, row.room(), Color.DARK_GRAY, 12);
-        drawLinesRight(content, regular, 10, 352, textTop, row.price(), DARK_TEXT, 12);
-        drawLines(content, regular, 10, 369, textTop, row.nights(), DARK_TEXT, 12);
-        drawLinesRight(content, regular, 10, 562, textTop, row.total(), DARK_TEXT, 12);
+        drawLines(content, regular, 10, ROOM_COLUMN_X, textTop, row.room(), Color.DARK_GRAY, 12);
+        drawLinesRight(content, regular, 10, PRICE_COLUMN_RIGHT, textTop, row.price(), DARK_TEXT, 12);
+        drawLinesCentered(content, regular, 10, columnCenter(NIGHTS_COLUMN_LEFT, NIGHTS_COLUMN_RIGHT),
+                textTop, row.nights(), DARK_TEXT, 12);
+        drawLinesRight(content, regular, 10, TOTAL_COLUMN_RIGHT, textTop, row.total(), DARK_TEXT, 12);
     }
 
     private static void drawTotal(
@@ -320,6 +338,37 @@ public final class ReceiptExporter {
         }
     }
 
+    private static void drawLinesCentered(
+            PDPageContentStream content,
+            PDFont font,
+            float fontSize,
+            float centerX,
+            float firstBaseline,
+            List<String> lines,
+            Color color,
+            float lineHeight
+    ) throws IOException {
+        for (int i = 0; i < lines.size(); i++) {
+            drawTextCentered(
+                    content, font, fontSize, centerX, firstBaseline - i * lineHeight, lines.get(i), color
+            );
+        }
+    }
+
+    private static void drawTextCentered(
+            PDPageContentStream content,
+            PDFont font,
+            float fontSize,
+            float centerX,
+            float y,
+            String text,
+            Color color
+    ) throws IOException {
+        String safeText = safePdfText(text);
+        float x = centerX - textWidth(font, safeText, fontSize) / 2;
+        drawText(content, font, fontSize, x, y, safeText, color);
+    }
+
     private static List<String> wrapText(PDFont font, String value, float fontSize, float maxWidth) throws IOException {
         String text = safePdfText(value);
         if (text.isEmpty()) {
@@ -359,6 +408,10 @@ public final class ReceiptExporter {
 
     private static float textWidth(PDFont font, String text, float fontSize) throws IOException {
         return font.getStringWidth(text) / 1000f * fontSize;
+    }
+
+    private static float columnCenter(float left, float right) {
+        return (left + right) / 2;
     }
 
     private static void drawText(
@@ -415,6 +468,20 @@ public final class ReceiptExporter {
         content.setStrokingColor(color);
         content.setLineWidth(0.7f);
         content.addRect(x, y, width, height);
+        content.stroke();
+    }
+
+    private static void strokeVerticalLine(
+            PDPageContentStream content,
+            Color color,
+            float x,
+            float top,
+            float bottom
+    ) throws IOException {
+        content.setStrokingColor(color);
+        content.setLineWidth(0.7f);
+        content.moveTo(x, top);
+        content.lineTo(x, bottom);
         content.stroke();
     }
 

@@ -1,6 +1,7 @@
 package reservation.payment_details;
 
 import reservation.Receipt.*;
+import reservation.shared_designcomponents.CurrencyFormatter;
 import reservation.shared_designcomponents.FooterDecorator;
 import reservation.shared_designcomponents.TopNavigationBar;
 
@@ -16,9 +17,9 @@ import java.io.*;
 import java.net.*;
 import java.time.*;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 public class Payment_Details extends JPanel {
-    // ===== FORM AND NAVIGATION BINDINGS =====
     private JPanel pnlMAIN;
     private final JPanel paymentContentPanel;
     private final JPanel rootPanel;
@@ -32,7 +33,7 @@ public class Payment_Details extends JPanel {
     private JSeparator paymentSectionDivider;
     private JLabel paymentDetailsLabel;
 
-    // ===== FOR THE CARDS: INPUT AND ERROR FIELDS =====
+    // These fields hold card input and validation messages.
     private JPanel cdetailsPanel;
     private JTextField tfCnumber;
     private JPanel cnumPanel;
@@ -42,8 +43,7 @@ public class Payment_Details extends JPanel {
     private JPanel CdHolderNamePnl;
     private JPanel expdatePanel;
     private JPanel cvvpanel;
-
-    // ===== PAYMENT METHOD CONTROLS =====
+    // for controls and submission please don't modify.
     private JPanel pymentmethodpnl;
     private JScrollPane paymentMethodsScrollPane;
     private JButton VISAButton;
@@ -62,10 +62,10 @@ public class Payment_Details extends JPanel {
     private JButton UnionPayButton;
     private JButton JCBbutton;
 
-    // ===== PAYMENT STATE AND CALLBACKS =====
+    // to track the selected method, total, and screen callbacks.
     private Payment selectedPaymentMethod = null;
     private double totalPrice = 0.0;
-    private final Runnable onPaymentSuccess;
+    private final Consumer<ReservationDetails> onPaymentSuccess;
     private final Runnable onBack;
     private final Runnable onHome;
     private final Runnable onAbout;
@@ -75,7 +75,6 @@ public class Payment_Details extends JPanel {
     private String actualCvvDigits = "";
     private boolean updatingCvvDisplay = false;
 
-    // ===== CARD INPUT AND THEME CONSTANTS =====
     private static final String NAME_HINT = "Name on Card";
     private static final String CARD_HINT = "Card Number";
     private static final String EXPIRY_HINT = "MM/YY";
@@ -92,8 +91,7 @@ public class Payment_Details extends JPanel {
     private static final Color NORMAL_BORDER_COLOR = new Color(48, 63, 82);
     private static final Dimension PAYMENT_PANEL_SIZE = new Dimension(560, 600);
 
-    // ===== CONSTRUCTION AND INITIALIZATION =====
-    // Default constructor for standalone testing
+    // The payment screen.
     public Payment_Details() {
         this(null, null, null);
         JFrame frame = new JFrame("CHECKOUT");
@@ -129,12 +127,38 @@ public class Payment_Details extends JPanel {
             Runnable onHome,
             Runnable onAbout
     ) {
+        this(
+                reservationDetails,
+                onPaymentSuccess == null ? null : ignored -> onPaymentSuccess.run(),
+                onBack,
+                onHome,
+                onAbout
+        );
+    }
+
+    public static Payment_Details withPaymentSuccessHandler(
+            ReservationDetails reservationDetails,
+            Consumer<ReservationDetails> onPaymentSuccess,
+            Runnable onBack,
+            Runnable onHome,
+            Runnable onAbout
+    ) {
+        return new Payment_Details(reservationDetails, onPaymentSuccess, onBack, onHome, onAbout);
+    }
+
+    private Payment_Details(
+            ReservationDetails reservationDetails,
+            Consumer<ReservationDetails> onPaymentSuccess,
+            Runnable onBack,
+            Runnable onHome,
+            Runnable onAbout
+    ) {
         this.reservationDetails = Objects.requireNonNull(reservationDetails, "reservationDetails");
         this.onPaymentSuccess = onPaymentSuccess;
         this.onBack = onBack;
         this.onHome = onHome;
         this.onAbout = onAbout;
-        // IntelliJ's form compiler binds these fields; Maven javac does not.
+        // Initialize the form components when the IDE-generated bindings are unavailable.
         if (pnlMAIN == null) {
             initializeFormComponents();
         }
@@ -188,7 +212,7 @@ public class Payment_Details extends JPanel {
         setupExpiryInputFilter(textField3);
         setupMaskedCvvField();
 
-        // ===== FOR THE CARDS: PAYMENT METHOD SELECTION =====
+        // Connect each payment button to its payment method.
         VISAButton.addActionListener(e -> {
             selectedPaymentMethod = PaymentMethodFactory.create(PaymentMethodFactory.Type.VISA);
             setPaymentMethodButtonState(VISAButton);
@@ -219,7 +243,7 @@ public class Payment_Details extends JPanel {
             JOptionPane.showMessageDialog(getParentComponent(), "JCB selected.");
         });
 
-        // ===== PAYMENT VALIDATION AND PROCESSING =====
+        // Validate the card details before processing payment.
         processPaymentButton.addActionListener(e -> {
             clearAllErrors();
 
@@ -266,7 +290,7 @@ public class Payment_Details extends JPanel {
                     setExpiryDateError("Expiry Date can't be empty");
                     if (firstInvalidField == null) firstInvalidField = textField3;
                 } else if (!isValidExpiry(expiryDate)) {
-                    setExpiryDateError("Use MM/YY (month 01-12).");
+                    setExpiryDateError("Enter a valid MM/YY expiry date that has not passed.");
                     if (firstInvalidField == null) {
                         firstInvalidField = textField3;
                         selectFirstInvalidField = true;
@@ -295,13 +319,13 @@ public class Payment_Details extends JPanel {
                 boolean success = selectedPaymentMethod.processPayment(totalPrice, card);
 
                 if (success) {
-                    // ===== RECEIPT HANDOFF =====
+                    // Create the receipt after payment succeeds.
                     String guestName = Objects.requireNonNull(
                             reservationDetails.getGuestName(),
                             "ReservationDetails guest name must not be null"
                     );
                     String receiptName = !guestName.isBlank() ? guestName : holderName;
-                    // [Step 1] Pass owner window and bring receipt to front after returning to main panel
+                    // Use the payment window as owner, then show the receipt after the callback returns.
                     Window owner = SwingUtilities.getWindowAncestor(pnlMAIN);
                     Receipt_UI receiptFrame = new Receipt_UI(owner);
                     receiptFrame.setReservationDetails(
@@ -313,7 +337,7 @@ public class Payment_Details extends JPanel {
 
                     resetForm();
                     if (onPaymentSuccess != null) {
-                        onPaymentSuccess.run();
+                        onPaymentSuccess.accept(reservationDetails);
                     }
                     receiptFrame.setVisible(true);
                     receiptFrame.toFront();
@@ -452,7 +476,7 @@ public class Payment_Details extends JPanel {
         JPanel priceSummaryPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 4));
         priceSummaryPanel.setOpaque(false);
         priceSummaryPanel.add(new JLabel("Total Price to Pay:"));
-        jlPrice = new JLabel("$0.00");
+        jlPrice = new JLabel(CurrencyFormatter.formatPeso(0));
         priceSummaryPanel.add(jlPrice);
         GridBagConstraints priceConstraints = new GridBagConstraints();
         priceConstraints.gridx = 0;
@@ -530,7 +554,7 @@ public class Payment_Details extends JPanel {
         return button;
     }
 
-    // ===== THEME AND PAYMENT-METHOD SCROLLING =====
+    //  Theme and payment method list scrollable.
     private void applyDarkTheme() {
         applyComponentTheme(pnlMAIN);
         pnlMAIN.setBackground(BACKGROUND);
@@ -547,7 +571,7 @@ public class Payment_Details extends JPanel {
         verticalScrollBar.setBlockIncrement(96);
     }
 
-    // ===== NAVIGATION AND CHECKOUT HEADER =====
+    // To set up navigation and the checkout header.
     private void setupCheckoutHeader() {
         brandStripPanel.setBackground(new Color(20, 86, 155));
         brandStripPanel.setBorder(BorderFactory.createEmptyBorder());
@@ -610,7 +634,6 @@ public class Payment_Details extends JPanel {
         applyCheckoutBannerBackground(checkoutBannerPanel);
     }
 
-    // ===== CHECKOUT BANNER BACKGROUND =====
     private static void applyCheckoutBannerBackground(JPanel bannerPanel) {
         URL imageUrl = Payment_Details.class.getResource("checkout-banner.png");
         if (imageUrl == null) {
@@ -664,7 +687,7 @@ public class Payment_Details extends JPanel {
         });
     }
 
-    // ===== FORM COMPONENT STYLING =====
+    // Share style for every comp.
     private void applyComponentTheme(Component component) {
         if (component instanceof JPanel) {
             component.setBackground(PANEL_BACKGROUND);
@@ -724,7 +747,7 @@ public class Payment_Details extends JPanel {
         field.setForeground(HINT_GRAY);
     }
 
-    // ===== PAYMENT-METHOD SELECTION STATE =====
+    // Keep the selected payment method highlighted.
     private void setPaymentMethodButtonState(JButton selectedButton) {
         setPaymentMethodButtonState(VISAButton, selectedButton == VISAButton);
         setPaymentMethodButtonState(mastercardButton, selectedButton == mastercardButton);
@@ -742,7 +765,7 @@ public class Payment_Details extends JPanel {
         ));
     }
 
-    // ===== ROOT PANEL AND PRICE ACCESS =====
+    // Update displayed total.
     public JPanel getRootPanel() {
         return rootPanel;
     }
@@ -780,7 +803,7 @@ public class Payment_Details extends JPanel {
     public void setTotalPrice(double totalPrice) {
         this.totalPrice = totalPrice;
         if (jlPrice != null) {
-            jlPrice.setText(String.format("$%.2f", totalPrice));
+            jlPrice.setText(CurrencyFormatter.formatPeso(totalPrice));
         }
     }
 
@@ -788,7 +811,7 @@ public class Payment_Details extends JPanel {
         return SwingUtilities.getWindowAncestor(pnlMAIN);
     }
 
-    // ===== FOR THE CARDS: INPUT, VALIDATION, AND MASKING =====
+    // Handles card input, validation, and masking.
     private void resetForm() {
         selectedPaymentMethod = null;
         setPaymentMethodButtonState(null);
@@ -872,7 +895,7 @@ public class Payment_Details extends JPanel {
                             digitIndex++;
                         }
                     } else {
-                        // Reject non-digit, non-mask characters (such as typing over hint text)
+                        // Ignore characters other than digits and mask symbols.
                         return;
                     }
                 }
@@ -906,11 +929,21 @@ public class Payment_Details extends JPanel {
         });
     }
 
-    private boolean isValidExpiry(String expiryDate) {
-        if (!expiryDate.matches("\\d{2}/\\d{2}")) return false;
+    static boolean isValidExpiry(String expiryDate) {
+        if (expiryDate == null || !expiryDate.matches("\\d{2}/\\d{2}")) {
+            return false;
+        }
         String[] parts = expiryDate.split("/");
         int month = Integer.parseInt(parts[0]);
-        return month >= 1 && month <= 12;
+        if (month < 1 || month > 12) {
+            return false;
+        }
+
+        YearMonth currentMonth = YearMonth.now();
+        int currentCentury = currentMonth.getYear() / 100 * 100;
+        // Interpret a two-digit expiry year in the current century.
+        YearMonth expiryMonth = YearMonth.of(currentCentury + Integer.parseInt(parts[1]), month);
+        return !expiryMonth.isBefore(currentMonth);
     }
 
     private void setupExpiryInputFilter(JTextField field) {
@@ -987,7 +1020,7 @@ public class Payment_Details extends JPanel {
         return value;
     }
 
-    // ===== VALIDATION FEEDBACK =====
+    // Show validation messages beside the relevant field.
     private void showErrorLabel(JLabel label, JTextField field, String message) {
         if (field != null) {
             applyInputFieldBorder(field, BorderFactory.createLineBorder(ERROR_RED, 2));
@@ -1031,7 +1064,6 @@ public class Payment_Details extends JPanel {
         hideErrorLabel(CVVHolderError1, textField4);
     }
 
-    // ===== STANDALONE PREVIEW =====
     public static void main(String[] args) {
         SwingUtilities.invokeLater(Payment_Details::new);
     }

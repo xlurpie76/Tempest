@@ -8,17 +8,17 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * A single calendar day with a price multiplier.
- *  - Weekdays:  x1.0
- *  - Weekends (Sat/Sun): x1.1
- *  - Holidays (Christmas, New Year): x1.5 (replaces the weekend multiplier, does not stack)
+ * A calendar date and its price multiplier:
+ * - Weekdays: 1.0x
+ * - Weekends: 1.1x
+ * - Christmas and New Year's Day: 1.5x instead of the weekend multiplier
  */
 public class Day {
     public static final double WEEKDAY_MULTIPLIER = 1.0;
     public static final double WEEKEND_MULTIPLIER = 1.1;
     public static final double HOLIDAY_MULTIPLIER = 1.5;
 
-    /** Fixed-date holidays (same every year). Add more entries here to extend. */
+    /** Add fixed-date holidays here as month-and-day pairs. */
     private static final Map<MonthDay, String> HOLIDAYS = Map.of(
             MonthDay.of(12, 25), "Christmas Day",
             MonthDay.of(1, 1), "New Year's Day"
@@ -59,7 +59,7 @@ public class Day {
         return HOLIDAYS.containsKey(MonthDay.from(date));
     }
 
-    /** Name of the holiday, or null if this day is not a holiday. */
+    /** Returns the holiday name, or null for a regular date. */
     public String getHolidayName() {
         return HOLIDAYS.get(MonthDay.from(date));
     }

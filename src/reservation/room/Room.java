@@ -11,7 +11,7 @@ public class Room {
     private String description;
     private boolean available;
     private double pricePerNight;
-    // [Floor 1 Inventory] Assigned floor-1 room numbers for this room type
+    // Room numbers assigned to this room type on the first floor.
     private List<Integer> roomNumbers;
 
     public Room(String name, String bedType,

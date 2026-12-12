@@ -267,6 +267,14 @@ public class Calendar {
             return cell;
         }
 
+        if (day.isHoliday()) {
+            cell.setBackground(HOLIDAY_BG);
+            cell.setForeground(new Color(130, 35, 35));
+            cell.setToolTipText(day.getHolidayName() + " - " + date + " - not selectable");
+            cell.setCursor(Cursor.getDefaultCursor());
+            return cell;
+        }
+
         final Color normalBg = backgroundFor(day);
         cell.setBackground(normalBg);
         cell.setToolTipText(day.toString());
@@ -294,7 +302,7 @@ public class Calendar {
         return cell;
     }
 
-    // [One-day stay] Clicking a single day sets a 1-day stay; clicking a later day extends the range
+    // The first click selects one day; a later click extends the stay.
     private void handleClick(LocalDate date) {
         if (startDate == null || date.isBefore(startDate) || (endDate != null && !startDate.equals(endDate))) {
             startDate = date;

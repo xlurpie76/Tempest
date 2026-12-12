@@ -24,8 +24,8 @@ public class ContactInfoForm {
     private JTextField tfPhoneNum;
     private JTextField tfEmailAdd;
     private JTextField tfAddress;
-    private JComboBox<String> cbAddress; // Province / Region
-    private JComboBox<String> cbCity;    // City (Dependent on Address)
+    private JComboBox<String> cbAddress; // Province or region
+    private JComboBox<String> cbCity;    // City options depend on the selected province or region
     private JButton btnSubmit;
     private JButton btnBack;
     private JLabel tlPhoneNum;
