@@ -57,10 +57,17 @@ Behavioral :
 Strategy — payment implementations share a `Payment` interface and can be selected at runtime.
 
 
-
-
 ## Project Description
 
 Tempest Hotel aims to simplify the reservation reservation process by providing a step-by-step booking experience. Guests can browse rooms, choose their preferred stay dates, submit their contact information, and enter payment details. Once the process is completed, the system generates a receipt containing the reservation details as confirmation of the booking.
 
 The system is designed to make reservation reservations more convenient, organized, and accessible for both guests and reservation personnel.
+
+*Booking Flow*
+
+1. `RunReservation` creates the room list and calendar. The guest selects stay dates and available room numbers.
+2. `ContactInfoForm` collects guest details and submits a booking draft with the selected rooms.
+3. `BookingFacade.prepareBooking` checks each room against the requested dates and prepares itemized charges in `ReservationDetails`.
+4. `Payment_Details` uses `PaymentMethodFactory` to choose a `Payment` implementation. A successful demo payment prepares the receipt and calls back to `BookingFacade.confirmBooking`.
+5. `BookingFacade.confirmBooking` creates one `ReservationRecord` per selected room and saves them through `ReservationDatabase`.
+6. `Receipt_UI` shows the receipt. `ReceiptExporter` writes PDF or text files when the guest chooses to download it.
