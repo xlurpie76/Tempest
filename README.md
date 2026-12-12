@@ -15,12 +15,11 @@ A reservation reservation system that allows guests to browse available rooms, s
 
 *IMPORT SQL FOR DATABASE*
 - > Click the option icon with four lines in the top - left, click file.
-  > Click the Project Structure
-  > Click Modules, in the three bars that appears choose Dependencies.
-  > There should be a "+" sign or icon, click that, choose library and click java.
-  > In the Root Folder of this which should be named Tempest-main, click the lib folder
-  > Lastly, click the SQL file, press ok, and then click apply.
-  > 
+- > Click the Project Structure
+- > Click Modules, in the three bars that appears choose Dependencies.
+- > There should be a "+" sign or icon, click that, choose library and click java.
+- > In the Root Folder of this which should be named Tempest-main, click the lib folder
+- > Lastly, click the SQL file, press ok, and then click apply. 
 **Actors:**
 - Guests 
 
