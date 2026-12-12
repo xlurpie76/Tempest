@@ -5,6 +5,7 @@ A reservation reservation system that allows guests to browse available rooms, s
 ## Tempest Hotel Reservation System
 
 ## Requirements upon opening project on a new window :
+*ENABLE MAVEN PROJECT*
 - > Click yes to the Add Maven pop-up, if you press skipped, that's okay.
 - > Check the root folder ( for the files beneath the src folder ), right click
     pom_xml, and check the bottom option, there will be a Maven option or 
@@ -12,6 +13,14 @@ A reservation reservation system that allows guests to browse available rooms, s
 - > If there is Maven Option, click it and press sync, top option. Add as  
     Maven Project will automatically sync.
 
+*IMPORT SQL FOR DATABASE*
+- > Click the option icon with four lines in the top - left, click file.
+  > Click the Project Structure
+  > Click Modules, in the three bars that appears choose Dependencies.
+  > There should be a "+" sign or icon, click that, choose library and click java.
+  > In the Root Folder of this which should be named Tempest-main, click the lib folder
+  > Lastly, click the SQL file, press ok, and then click apply.
+  > 
 **Actors:**
 - Guests 
 
