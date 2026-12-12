@@ -1,21 +1,17 @@
 import reservation.calendar.Calendar;
-import reservation.calendar.Day;
 import reservation.about_usPage.AboutUs;
+import reservation.booking.BookingFacade;
 import reservation.contact.ContactInfoForm;
 import reservation.payment_details.Payment_Details;
 import reservation.payment_details.ReservationDetails;
 import reservation.persistence.ReservationDatabase;
-import reservation.persistence.ReservationRecord;
-import reservation.room.Room;
 import reservation.room.RoomListPanel;
 import reservation.shared_designcomponents.FooterDecorator;
 import reservation.shared_designcomponents.TopNavigationBar;
 
 import javax.swing.*;
 import java.awt.*;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.function.Consumer;
 
 public class RunReservation {
     private static final Dimension BOOKING_WINDOW_SIZE = new Dimension(1100, 550);
@@ -44,14 +40,6 @@ public class RunReservation {
         mainFrame.repaint();
     }
 
-    private static double calculateRoomTotal(double nightlyRate, LocalDate start, LocalDate end) {
-        double total = 0.0;
-        for (LocalDate date = start; !date.isAfter(end); date = date.plusDays(1)) {
-            total += new Day(date).getPrice(nightlyRate);
-        }
-        return total;
-    }
-
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             mainFrame = new JFrame("Tempest Hotel");
@@ -61,6 +49,7 @@ public class RunReservation {
 
             RoomListPanel roomList = new RoomListPanel();
             ReservationDatabase database = new ReservationDatabase();
+            BookingFacade bookingFacade = new BookingFacade(database);
             roomList.setDatabase(database);
             Calendar calendar = new Calendar();
             calendar.setBasePriceSupplier(roomList::getSelectedNightlyRate);
@@ -134,46 +123,8 @@ public class RunReservation {
             final ContactInfoForm[] contactRef = new ContactInfoForm[1];
             final JPanel[] contactScreen = new JPanel[1];
 
-            Runnable onPaymentComplete = () -> {
-                List<RoomListPanel.SelectedRoom> selections = roomList.getSelectedRooms();
-                if (selections.isEmpty()) {
-                    throw new IllegalArgumentException("Select at least one room before payment.");
-                }
-
-                LocalDate checkIn = calendar.getStartDate();
-                LocalDate checkOut = calendar.getEndDate();
-                List<ReservationRecord> records = new ArrayList<>();
-
-                for (RoomListPanel.SelectedRoom selection : selections) {
-                    RoomListPanel.SelectedRoom selected = selection;
-                    double roomTotal = calculateRoomTotal(
-                            selected.getRoom().getPricePerNight(),
-                            checkIn,
-                            checkOut
-                    );
-                    records.add(new ReservationRecord(
-                            contactRef[0].getFullName(),
-                            contactRef[0].getPhoneNum(),
-                            contactRef[0].getEmailAdd(),
-                            selected.getRoom().getName(),
-                            selected.getRoomNumber(),
-                            1,
-                            checkIn,
-                            checkOut,
-                            roomTotal,
-                            LocalDate.now()
-                    ));
-                }
-
-                try {
-                    database.saveReservations(records);
-                } catch (RuntimeException exception) {
-                    throw new IllegalArgumentException(
-                            "Could not save the booking: " + exception.getMessage(),
-                            exception
-                    );
-                }
-
+            Consumer<ReservationDetails> onPaymentComplete = details -> {
+                bookingFacade.confirmBooking(details);
                 calendar.clearSelection();
                 roomList.clearSelection();
                 updateTotal.run();
@@ -190,33 +141,21 @@ public class RunReservation {
                         showPanel(roomSelectionScreen[0]);
                     },
                     () -> {
-                        LocalDate checkIn = calendar.getStartDate();
-                        LocalDate checkOut = calendar.getEndDate();
-                        List<ReservationDetails.RoomCharge> roomCharges = new ArrayList<>();
-                        for (RoomListPanel.SelectedRoom selection : roomList.getSelectedRooms()) {
-                            Room room = selection.getRoom();
-                            roomCharges.add(new ReservationDetails.RoomCharge(
-                                    room.getName(),
-                                    selection.getRoomNumber(),
-                                    calculateRoomTotal(
-                                            room.getPricePerNight(),
-                                            checkIn,
-                                            checkOut
-                                    )
-                            ));
-                        }
-                        ReservationDetails details = new ReservationDetails(
+                        ReservationDetails bookingDraft = new ReservationDetails(
                                 contactRef[0].getFullName(),
                                 contactRef[0].getPhoneNum(),
                                 contactRef[0].getEmailAdd(),
                                 contactRef[0].getLocationAddress(),
                                 roomList.getSelectionSummary(),
-                                checkIn,
-                                checkOut,
-                                roomCharges
+                                calendar.getStartDate(),
+                                calendar.getEndDate()
+                        );
+                        ReservationDetails details = bookingFacade.prepareBooking(
+                                bookingDraft,
+                                roomList.getSelectedRooms()
                         );
 
-                        Payment_Details payment = new Payment_Details(
+                        Payment_Details payment = Payment_Details.withPaymentSuccessHandler(
                                 details,
                                 onPaymentComplete,
                                 () -> {
